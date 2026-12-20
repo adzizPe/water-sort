@@ -167,8 +167,15 @@ class Layout {
 
 class GlassPainter extends CustomPainter {
   GlassPainter(this.board, this.selected, this.move, this.pour, this.raising,
-      this.destination)
-      : super(repaint: Listenable.merge([pour, raising]));
+      this.destination,
+      {required this.background})
+      : super(
+            repaint: background
+                ? null
+                : move == null
+                    ? raising
+                    : pour);
+  final bool background;
   final Board board;
   final int? selected, destination;
   final Move? move;
@@ -197,6 +204,7 @@ class GlassPainter extends CustomPainter {
     for (int i = 0; i < board.length; i++) {
       if (i == m?.from) continue;
       final chosen = i == selected;
+      if (background == (chosen || i == m?.to)) continue;
       final p = grid.point(i);
       c.save();
       c.translate(p.dx, p.dy - (chosen ? raise * 20 : 0));
@@ -206,7 +214,7 @@ class GlassPainter extends CustomPainter {
           incoming: m == null ? null : board[m.from].last);
       c.restore();
     }
-    if (m == null) return;
+    if (background || m == null) return;
     final from = grid.point(m.from), to = grid.point(m.to);
     final dir = to.dx < 180 ? -1.0 : 1.0;
     final lip = Offset.lerp(from - const Offset(0, 20),
@@ -356,6 +364,7 @@ class GlassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GlassPainter oldDelegate) =>
+      background != oldDelegate.background ||
       board != oldDelegate.board ||
       selected != oldDelegate.selected ||
       destination != oldDelegate.destination ||

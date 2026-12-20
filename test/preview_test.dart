@@ -114,8 +114,9 @@ void main() {
     await tap(find.byKey(const ValueKey('tube0')));
     await t.tap(find.byKey(const ValueKey('tube2')));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 820));
-    await t.pump(const Duration(milliseconds: 260));
+    await t.pump(const Duration(milliseconds: 580));
+    await t.pump(const Duration(milliseconds: 70));
+    expect(find.byKey(const ValueKey('burst2')), findsOneWidget);
     await snap('confetti');
     await t.pumpAndSettle();
     expect(find.text('LEVEL COMPLETED'), findsOneWidget);

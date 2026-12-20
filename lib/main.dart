@@ -74,6 +74,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Screen screen = Screen.splash;
   int? selected, destination;
   Move? move;
+  int? queuedSource;
   String? notice;
   bool solving = false;
   int earned = 0;
@@ -92,7 +93,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     burst = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 680));
     raise = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 110));
+        vsync: this, duration: const Duration(milliseconds: 80));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         precacheImage(AssetImage(Sheet.menu.path), context);
@@ -145,7 +146,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
 
   void select(int i) {
     selected = i;
-    raise.forward(from: 0);
+    raise.forward(from: .2);
   }
 
   Future<void> hint() async {
@@ -199,6 +200,11 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   }
 
   Future<void> tap(int i) async {
+    // Accept one next selection during the return, never an automatic pour.
+    if (move != null && pour.value >= .75) {
+      queuedSource = i;
+      return;
+    }
     if (busy || screen != Screen.play) return;
     final from = selected;
     if (from == null || from == i) {
@@ -240,6 +246,11 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     setState(() {
       game.pour(from, i);
       move = null;
+      final next = queuedSource;
+      queuedSource = null;
+      if (!game.won && next != null && game.board[next].isNotEmpty) {
+        select(next);
+      }
       if (!wasComplete && Puzzle.complete(game.board[i])) celebrating = i;
       if (game.won) {
         earned =
@@ -249,7 +260,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     // Save the committed move immediately, including the last winning pour.
     final saving = progress.save(game);
     if (celebrating == i) {
-      if (progress.effects) audio.invokeMethod<void>('complete');
+      if (progress.effects && !game.won) audio.invokeMethod<void>('complete');
+      burst.duration = Duration(milliseconds: game.won ? 180 : 680);
       try {
         await burst.forward(from: 0).orCancel;
       } on TickerCanceled {
@@ -481,11 +493,13 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
         width: 360,
         height: layout.height,
         child: Stack(children: [
-          Positioned.fill(
-              child: RepaintBoundary(
-                  child: CustomPaint(
-                      painter: GlassPainter(game.board, selected, move, pour,
-                          raise, destination)))),
+          for (final background in const [true, false])
+            Positioned.fill(
+                child: RepaintBoundary(
+                    child: CustomPaint(
+                        painter: GlassPainter(game.board, selected, move, pour,
+                            raise, destination,
+                            background: background)))),
           if (celebrating != null)
             Positioned.fill(
                 child: IgnorePointer(
@@ -508,7 +522,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                     child: GestureDetector(
                         key: ValueKey('tube$i'),
                         behavior: HitTestBehavior.opaque,
-                        onTap: busy ? null : () => tap(i),
+                        onTap: solving || game.won ? null : () => tap(i),
                         child: Align(
                             alignment: Alignment.bottomCenter,
                             child: destination != null &&
@@ -575,11 +589,12 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   }
 
   Widget victory() => TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 700),
+      tween: Tween(begin: .88, end: 1),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutBack,
       builder: (_, value, child) => Transform.scale(scale: value, child: child),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: RepaintBoundary(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
         FoamPanel(
             name: 'LEVEL COMPLETED',
             content: Column(children: [
@@ -613,7 +628,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
           open(game.level);
           progress.save(game);
         })
-      ]));
+      ])));
 
   @override
   Widget build(BuildContext context) {
@@ -655,9 +670,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                                     Color(0xff3205ed)
                                   ])),
                 child: Stack(fit: StackFit.expand, children: [
-                  CustomPaint(
-                      painter: Sky(
-                          screen == Screen.play || screen == Screen.victory)),
+                  RepaintBoundary(
+                      child: CustomPaint(
+                          painter: Sky(screen == Screen.play ||
+                              screen == Screen.victory))),
                   if (screen != Screen.play)
                     const Positioned(
                         bottom: 0,

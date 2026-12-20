@@ -30,7 +30,7 @@ android {
         applicationId = "com.games.watersort"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23
+        minSdk = 24 // Google Play automatic protection
         manifestPlaceholders.admobApp = ids.android_app_id
         def demo = 'ca-app-pub-3940256099942544/'
         [banner_menu:'6300978111', interstitial_level:'1033173712', reward_hint:'5224354917', reward_coin:'5224354917'].each { key, sample ->

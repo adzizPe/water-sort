@@ -1,0 +1,21 @@
+﻿Nama aplikasi
+Water Sort
+
+Deskripsi singkat
+Pisahkan warna air dalam 30 level teka-teki dan raih tiga bintang di tiap level.
+
+Deskripsi lengkap
+Dua warna, tiga tabung, dan satu ruang kosong. Bisakah kamu menyelesaikan level pertama dalam lima langkah?
+
+Di Water Sort, ketuk tabung berisi air, lalu pilih tabung tujuan. Air hanya bisa dituang ke tabung kosong atau ke atas warna yang sama. Setiap tabung yang berisi air harus penuh dengan satu warna. Tabung kosong boleh tetap kosong.
+
+Saat warna makin banyak, satu ruang kosong bisa mengubah seluruh strategi. Coba simpan ruang itu untuk memisahkan lapisan yang sulit dijangkau.
+
+• Pecahkan 30 level dengan susunan warna yang berbeda.
+• Kejar target langkah untuk meraih tiga bintang.
+• Gunakan Undo untuk membatalkan langkah atau Reset untuk mencoba dari awal.
+• Gunakan Hint saat buntu. Setelah tiga petunjuk terpakai, jatah kembali dalam 10 menit.
+• Lanjutkan permainan dari posisi terakhir yang tersimpan di perangkat.
+• Atur musik dan efek suara sesuai selera.
+
+Water Sort dapat dimainkan tanpa akun. Game ini berisi iklan. Jika tersedia, kamu bisa memilih menonton iklan untuk mendapat petunjuk tambahan atau Coin bonus yang hanya bisa digunakan untuk Hint.

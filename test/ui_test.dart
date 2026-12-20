@@ -108,6 +108,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     await tube(1);
+    final nextTube = tester.widget<Semantics>(find.ancestor(
+        of: find.byKey(const ValueKey('tube1')),
+        matching: find.byWidgetPredicate((w) =>
+            w is Semantics &&
+            w.properties.label?.startsWith('Tabung 2,') == true)));
+    expect(nextTube.properties.selected, isTrue);
     expect(find.byTooltip('1 langkah • Target 5'), findsOneWidget);
     await press('Undo');
     expect(find.byTooltip('0 langkah • Target 5'), findsOneWidget);
@@ -124,8 +130,14 @@ void main() {
     }
     expect(find.text('LEVEL COMPLETED'), findsNothing);
     await tube(0);
-    await tube(2);
+    await tester.tap(find.byKey(const ValueKey('tube2')));
+    await tester.pump();
+    // Simulate 800 ms at 50 fps, including the final pour and confetti.
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     expect(find.text('LEVEL COMPLETED'), findsOneWidget);
+    await tester.pumpAndSettle();
     expect(prefs.getInt('level1Stars'), 3);
     expect(find.text('+5 Coin'), findsOneWidget);
     await press('Main lagi');

@@ -1,0 +1,33 @@
+﻿<!doctype html><style>
+body{height:500px;margin:0;background:radial-gradient(ellipse at 76% 50%,#146aff,transparent 42%),linear-gradient(165deg,#090679,#2010a3 52%,#8e03da);overflow:hidden}
+.logo{position:absolute;top:50px;left:18px;width:560px;height:355px;background:url(../assets/design/cover.jpg) top center/100% auto;mask-image:radial-gradient(ellipse 65% 67%,black 60%,transparent 94%),linear-gradient(transparent,#000 9% 94%,transparent),linear-gradient(90deg,transparent,#000 9% 92%,transparent);mask-composite:intersect,intersect}
+svg{position:absolute;inset:0}
+</style><div class="logo"></div><svg width="1024" height="500" viewBox="0 0 1024 500"><defs>
+<linearGradient id="glass"><stop stop-color="#fff" stop-opacity=".65"/><stop offset=".18" stop-color="white" stop-opacity=".09"/><stop offset=".65" stop-color="#110050" stop-opacity=".04"/><stop offset="1" stop-color="#18006b" stop-opacity=".48"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#9fffff"/><stop offset=".25" stop-color="#00baff"/><stop offset="1" stop-color="#0354e5"/></linearGradient>
+<clipPath id="inside"><rect x="5" y="-35" width="66" height="251" rx="33"/></clipPath>
+<path id="star" d="M0 -16 Q2 -2 12 0 Q2 2 0 16 Q-2 2 -12 0 Q-2 -2 0 -16" fill="#fff9ae"/>
+</defs>
+<path d="M0 409 Q72 435 172 459 T422 448 T680 459 T1024 389 V500 H0Z" fill="url(#sea)" stroke="#8deaff" stroke-width="4"/>
+<path d="M0 452 Q125 506 267 478 T572 484 T835 462 T1024 441 V500 H0Z" fill="#0045e4" opacity=".64"/>
+<g id="art"></g></svg>
+<script>
+let s=''
+for(let i=0;i<55;i++){
+let x=i*137%1024,y=i*i*17%490;if(x<555&&y>56&&y<400)continue
+s+='<use href="#star" transform="translate('+x+' '+y+') scale('+(i%7+1)/10+')" opacity=".62"/>'
+}
+function tube(x,y,r,colors){
+s+='<g transform="translate('+x+' '+y+') rotate('+r+')" style="filter:drop-shadow(3px 8px 6px #10037599)"><g clip-path="url(#inside)">'
+colors.forEach((c,i)=>s+='<rect x="5" y="'+(153-i*61)+'" width="66" height="64" fill="'+c+'"/><ellipse cx="38" cy="'+(153-i*61)+'" rx="33" ry="5" fill="'+c+'"/><ellipse cx="38" cy="'+(153-i*61)+'" rx="33" ry="5" fill="white" opacity=".22"/>')
+s+='</g><path d="M4 6V183a34 34 0 0 0 68 0V6Z" fill="url(#glass)" stroke="#e7faff" stroke-width="4"/><rect width="76" height="13" rx="6" fill="#705bef" stroke="white" stroke-width="4"/><path d="M14 22V166M9 6H40" stroke="white" stroke-width="6" stroke-linecap="round" opacity=".72"/></g>'
+}
+let pink='#ff2066',gold='#ffda00',blue='#00eaff',lime='#77ff00'
+tube(575,215,-8,[gold,lime,pink])
+tube(860,203,11,[pink,blue,lime])
+s+='<path d="M760 174 Q758 168 758 181V306" stroke="#ffee60" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M756 183V302" stroke="white" stroke-width="3"/>'
+tube(720,211,0,[gold,gold])
+tube(758,180,-111,[blue,pink,gold])
+art.innerHTML=s
+</script>
+
