@@ -1,0 +1,105 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:water_sort/game.dart';
+import 'package:water_sort/progress.dart';
+import 'package:water_sort/levels.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('Coin iklan hanya membayar satu Hint dan terpisah dari Store', () async {
+    SharedPreferences.setMockInitialValues({'level1Stars': 3});
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress(prefs);
+    expect(await p.spendBonus(), isFalse);
+    await p.addBonus();
+    await prefs.reload();
+    expect(Progress(prefs).bonus, 150);
+    expect(p.coins, 5);
+    expect(await p.spendBonus(), isTrue);
+    expect(await p.spendBonus(), isFalse);
+    expect(p.bonus, 0);
+    expect(p.coins, 5);
+  });
+  test('Satu bintang untuk rute panjang, Hint berhenti saat buntu', () {
+    final run = Puzzle(3);
+    expect(run.pour(0, 2), true);
+    for (int i = 0; i < 2; i++) {
+      expect(run.pour(2, 3), true);
+      expect(run.pour(3, 2), true);
+    }
+    while (!run.won && run.steps < 10) {
+      final next = Puzzle.hint(run.board)!;
+      expect(run.pour(next.from, next.to), true);
+    }
+    expect(run.stars, 1);
+    expect(Puzzle.hint(Puzzle.decode('01|12|20')), isNull);
+  });
+  test('30 level unik, hint legal hingga menang dan target optimal', () {
+    expect(levels.length, 30);
+    expect(levels.map((e) => e.tubes).toSet().length, 30);
+    for (int i = 1; i <= levels.length; i++) {
+      final g = Puzzle(i);
+      expect(g.won, false);
+      final initial = g.board.expand((e) => e).length;
+      while (!g.won && g.steps < g.target) {
+        final move = Puzzle.hint(g.board);
+        expect(move, isNotNull, reason: 'Level $i');
+        expect(g.pour(move!.from, move.to), true);
+        expect(g.board.expand((e) => e).length, initial);
+        expect(g.board.every((t) => t.length <= 3), true);
+      }
+      expect(g.won, true, reason: 'Level $i');
+      expect(
+          g.board.every((tube) => tube.isEmpty || Puzzle.complete(tube)), true);
+      expect(g.steps, g.target);
+      expect(g.stars, 3);
+      expect(Puzzle.hint(g.board), isNull);
+    }
+  });
+  test('Batas skor, simpan langkah, Undo, unlock, hadiah satu kali', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress(await SharedPreferences.getInstance());
+    expect(() => p.open(2), throwsRangeError);
+    final g = p.open(1)
+      ..pour(0, 2)
+      ..pour(1, 0);
+    await p.save(g);
+    await p.prefs.reload();
+    final restored = p.open(p.last);
+    expect(restored.board, g.board);
+    restored.undo();
+    expect(restored.steps, 1);
+    restored.reset();
+    await p.save(restored);
+    expect(p.open(1).steps, 0);
+    for (int i = 0; i < 2; i++) {
+      final run = p.open(1);
+      run
+        ..pour(0, 2)
+        ..pour(1, 0);
+      if (i == 0) {
+        run
+          ..pour(1, 2)
+          ..pour(0, 1);
+      } else {
+        run
+          ..pour(2, 1)
+          ..pour(0, 2)
+          ..pour(1, 0);
+      }
+      expect(run.pour(i, 2), true);
+      expect(run.stars, 3 - i);
+      await p.save(run);
+      expect(p.total, 3);
+      expect(p.wins(1), i + 1);
+      expect(p.coins, 5);
+      expect(p.unlocked, 2);
+    }
+    final next = p.open(2)..pour(1, 2);
+    await p.save(next);
+    expect(p.last, 2);
+    expect(p.open(1).board, Puzzle.start);
+    expect(p.open(2).steps, 1);
+    expect(Puzzle.restore(1, 'invalid').steps, 0);
+  });
+}

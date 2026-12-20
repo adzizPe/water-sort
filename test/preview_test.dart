@@ -1,0 +1,127 @@
+// flutter test test/preview_test.dart --dart-define=PREVIEW_FONT=...
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:water_sort/main.dart';
+import 'package:water_sort/design.dart';
+import 'package:water_sort/dialogs.dart';
+
+void main() {
+  testWidgets('Pratinjau layar tanpa menyentuh progres HP', (t) async {
+    t.view.physicalSize = const Size(360, 616);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    const font = String.fromEnvironment('PREVIEW_FONT');
+    final key = GlobalKey();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await t.runAsync(() async {
+      if (font.isNotEmpty) {
+        for (final family in ['Roboto', 'Ahem']) {
+          await (FontLoader(family)
+                ..addFont(Future.value(
+                    ByteData.sublistView(File(font).readAsBytesSync()))))
+              .load();
+        }
+      }
+      await (FontLoader('MaterialIcons')
+            ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+          .load();
+    });
+    await t.pumpWidget(RepaintBoundary(key: key, child: WaterSort(prefs)));
+    await t.runAsync(() async {
+      for (final s in Sheet.values) {
+        await precacheImage(AssetImage(s.path), t.element(find.byType(Home)));
+      }
+    });
+    await t.pump(const Duration(milliseconds: 300));
+    Future<void> snap(String name) async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await t.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        final file = File('build/screens/$name.png');
+        file.parent.createSync(recursive: true);
+        file.writeAsBytesSync(data!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f.first);
+      await t.tap(f.first);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> close() async {
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+    }
+
+    await snap('splash');
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    await snap('menu');
+    await tap(find.byTooltip('Mulai'));
+    await snap('levels');
+    await tap(find.byTooltip('Pengaturan'));
+    await snap('settings');
+    await tap(find.text(adLabel));
+    await snap('reward');
+    await close();
+    for (final label in ['Bantuan', 'Keluar', 'Store']) {
+      await tap(find.byTooltip(label));
+      await snap(label);
+      if (label == 'Store') {
+        for (int i = 0; i < products.length; i++) {
+          await tap(find.text(products[i].name));
+          await snap('product$i');
+          await close();
+        }
+      }
+      await close();
+    }
+    await close();
+    await tap(find.text('1'));
+    await snap('play');
+    for (var i = 0; i < 4; i++) {
+      await tap(find.byTooltip('Hint'));
+    }
+    await snap('hint');
+    await tap(find.text('Tonton Iklan +1 Hint'));
+    expect(find.text('Iklan belum tersedia.'), findsOneWidget);
+    expect(prefs.getInt('hintQuota.v1'), greaterThan(3));
+    await tap(find.byTooltip('Reset'));
+    await snap('reset');
+    await close();
+    for (final i in [0, 2, 1]) {
+      await tap(find.byKey(ValueKey('tube$i')));
+    }
+    await t.tap(find.byKey(const ValueKey('tube0')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 285));
+    await snap('pourLeft');
+    await t.pumpAndSettle();
+    for (final i in [1, 2, 0, 1]) {
+      await tap(find.byKey(ValueKey('tube$i')));
+    }
+    await tap(find.byKey(const ValueKey('tube0')));
+    await t.tap(find.byKey(const ValueKey('tube2')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 820));
+    await t.pump(const Duration(milliseconds: 260));
+    await snap('confetti');
+    await t.pumpAndSettle();
+    expect(find.text('LEVEL COMPLETED'), findsOneWidget);
+    await snap('win');
+    await tap(find.text('Lanjutkan'));
+    expect(find.text('Level 2'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+}

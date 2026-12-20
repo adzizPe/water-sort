@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape><gradient android:angle="270" android:startColor="#051997" android:endColor="#7305D4"/></shape></item>
+ <item android:width="156dp" android:height="156dp" android:gravity="center" android:drawable="@drawable/water_intro"/>
+</layer-list>

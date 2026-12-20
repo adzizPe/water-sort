@@ -1,0 +1,32 @@
+name: water_sort
+description: "A new Flutter project."
+publish_to: 'none'
+version: 6.1.0+6100
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: 2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/design/cover.jpg
+    - assets/design/menu.jpg
+    - assets/design/play.jpg
+    - assets/design/settings.jpg
+    - assets/design/store.jpg
+    - assets/design/products.jpg
+    - assets/audio/musikwatersort.mp3
+    - assets/audio/tuang.mp3
+    - assets/audio/tabungselesai.mp3
+    - assets/audio/tap.wav
+    - assets/audio/win.wav
