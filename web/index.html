@@ -13,7 +13,7 @@ body{background:#081a98;color:white;font-family:system-ui;margin:0}
 <div id="loading">Water Sort</div>
 <script>
 const tracks = {};
-for(const [name,file] of Object.entries({music:'musikwatersort.mp3',pour:'tuang.mp3',complete:'tabungselesai.mp3',win:'win.wav',tap:'tap.wav'})){
+for(const [name,file] of Object.entries({music:'musikwatersort.mp3',pour:'tuang.mp3',complete:'tabungselesai.mp3',win:'win.wav',tap:'click.wav'})){
   tracks[name]=new Audio('assets/assets/audio/'+file);
   tracks[name].preload='auto';
 }
@@ -50,7 +50,7 @@ window.waterSortAudio=(name,value)=>{
   if(name==='music') enabled=value;
   else if(name==='effects'){effects=value;if(!value)stopEffect()}
   else if(name==='playing'){if(playing!==value)stopEffect();playing=value}
-  else if(effects && tracks[name] && !document.hidden && !(name==='tap'&&current)){
+  else if(effects && tracks[name] && !document.hidden){
     stopEffect();
     current=name;
     const player=tracks[name];

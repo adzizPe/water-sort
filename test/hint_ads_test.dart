@@ -90,9 +90,20 @@ void main() {
     await t.pumpAndSettle();
     expect(music(), isTrue);
     expect(find.text('Test banner'), findsOneWidget);
-    await tap(find.byTooltip('Mulai'));
+    final play = find.byTooltip('Mulai');
+    await t.ensureVisible(play);
+    final touch = await t.startGesture(t.getCenter(play));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    final scale = t.widget<ScaleTransition>(
+        find.descendant(of: play, matching: find.byType(ScaleTransition)));
+    expect(scale.scale.value, closeTo(.96, .001));
+    expect(calls.where((c) => c.method == 'tap'), hasLength(1));
+    await touch.up();
+    await t.pumpAndSettle();
     expect(find.text('Test banner'), findsNothing);
     await tap(find.text('1'));
+    expect(calls.where((c) => c.method == 'tap'), hasLength(2));
     for (int n = 0; n < 4; n++) {
       await tap(find.byTooltip('Hint'));
     }

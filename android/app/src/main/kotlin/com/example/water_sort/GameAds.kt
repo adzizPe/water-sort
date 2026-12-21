@@ -33,7 +33,14 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
             })
         MethodChannel(engine.dartExecutor.binaryMessenger, "water/ads").setMethodCallHandler { call, result ->
             when (call.method) {
+                "privacyRequired" -> result.success(consent.privacyOptionsRequirementStatus ==
+                    ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED)
                 "start" -> {
+                    // Mixed audience: apply child-safe settings before requesting ads.
+                    MobileAds.setRequestConfiguration(MobileAds.getRequestConfiguration().toBuilder()
+                        .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
+                        .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+                        .build())
                     consent.requestConsentInfoUpdate(host, ConsentRequestParameters.Builder().build(), {
                         UserMessagingPlatform.loadAndShowConsentFormIfRequired(host) { prepare() }
                     }, { prepare() })

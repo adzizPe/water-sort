@@ -45,13 +45,6 @@ class WaterSort extends StatelessWidget {
       title: 'Water Sort',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
-      builder: (_, child) => Listener(
-          onPointerDown: (_) {
-            if (prefs.getBool('effects') ?? true) {
-              audio.invokeMethod<void>('tap');
-            }
-          },
-          child: child),
       home: Home(prefs, adProvider: adProvider));
 }
 
@@ -152,10 +145,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Future<void> hint() async {
     if (busy) return;
     final extra = hints.left == 0;
-    bool spendBonus = false;
+    bool payWithCoins = false;
     if (extra) {
-      final watch = await hintOffer(context, hints, progress.bonus);
-      spendBonus = watch == false;
+      final watch = await hintOffer(context, hints, progress.coins);
+      payWithCoins = watch == false;
       if (!mounted || watch == null || screen != Screen.play || busy) return;
     }
     setState(() {
@@ -169,8 +162,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     if (step != null && extra && hints.left == 0) {
       bool awarded = false;
       try {
-        awarded = spendBonus
-            ? await progress.spendBonus()
+        awarded = payWithCoins
+            ? await progress.buyHint()
             : await ads.provider?.earnHint() ?? false;
       } catch (_) {
         awarded = false;
@@ -179,7 +172,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       if (!awarded) {
         setState(() {
           solving = false;
-          notice = 'Iklan belum tersedia.';
+          notice =
+              payWithCoins ? 'Pembelian Hint gagal.' : 'Iklan belum tersedia.';
         });
         return;
       }
@@ -206,6 +200,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       return;
     }
     if (busy || screen != Screen.play) return;
+    if (progress.effects) audio.invokeMethod<void>('tap');
     final from = selected;
     if (from == null || from == i) {
       setState(() {
@@ -328,8 +323,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Widget menu(double h) {
     final resume = progress.saved(progress.last).isNotEmpty;
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      wallet(progress),
+      const SizedBox(height: 6),
       cover(
-          max(240, h - (resume ? 194 : 120) - (ads.provider == null ? 0 : 70))),
+          max(240, h - (resume ? 236 : 162) - (ads.provider == null ? 0 : 70))),
       const SizedBox(height: 4),
       SizedBox(
           width: 210,
@@ -390,73 +387,62 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
         label: 'Level $level${locked ? ", terkunci" : ""}',
         button: true,
         enabled: !locked,
-        child: Shine(
-            radius: 15,
-            colors: active ? leaf : ocean,
-            glow: active || gift,
-            child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: locked ? null : () => open(level),
-                    child: Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  4, score > 0 ? 9 : 4, 4, 2),
-                              child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: outlined('$level', 26,
-                                      edge: active
-                                          ? const Color(0xff086315)
-                                          : navy,
-                                      stroke: 2))),
-                          if (locked && !gift)
-                            const Positioned(
-                                right: -3,
-                                top: -3,
-                                child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                        shape: BoxShape.circle, color: navy),
-                                    child: Padding(
-                                        padding: EdgeInsets.all(2),
-                                        child: Icon(Icons.lock_rounded,
-                                            color: Colors.white, size: 11)))),
-                          if (score > 0)
-                            Positioned(
-                                top: -7,
-                                left: gift ? 0 : null,
-                                child: stars(score, size: gift ? 10 : 15)),
-                          if (gift)
-                            const Positioned(
-                                right: -10,
-                                top: -5,
-                                width: 23,
-                                height: 23,
-                                child: LevelGift()),
-                          if (gift && locked)
-                            const Positioned(
-                                right: -5,
-                                top: 2,
-                                child: IgnorePointer(
-                                    child: Icon(Icons.lock_rounded,
-                                        size: 13,
-                                        color: Colors.white,
-                                        shadows: [
-                                      Shadow(
-                                          color: navy,
-                                          blurRadius: 3,
-                                          offset: Offset(0, 1)),
-                                      Shadow(color: navy, blurRadius: 2)
-                                    ]))),
-                          if (progress.saved(level).isNotEmpty)
-                            const Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Icon(Icons.play_arrow, size: 16))
-                        ])))));
+        child: Press(
+            enabled: !locked,
+            child: Shine(
+                radius: 15,
+                colors: active ? leaf : ocean,
+                glow: active || gift,
+                child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: locked ? null : () => open(level),
+                        child: Stack(
+                            alignment: Alignment.center,
+                            clipBehavior: Clip.none,
+                            children: [
+                              Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                      4, score > 0 ? 9 : 4, 4, 2),
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: outlined('$level', 26,
+                                          edge: active
+                                              ? const Color(0xff086315)
+                                              : navy,
+                                          stroke: 2))),
+                              if (locked)
+                                const Positioned(
+                                    right: -3,
+                                    top: -3,
+                                    child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: navy),
+                                        child: Padding(
+                                            padding: EdgeInsets.all(2),
+                                            child: Icon(Icons.lock_rounded,
+                                                color: Colors.white,
+                                                size: 11)))),
+                              if (score > 0)
+                                Positioned(
+                                    top: -7,
+                                    right: gift ? 0 : null,
+                                    child: stars(score, size: gift ? 10 : 15)),
+                              if (gift)
+                                const Positioned(
+                                    left: -5,
+                                    top: -5,
+                                    width: 23,
+                                    height: 23,
+                                    child: LevelGift()),
+                              if (progress.saved(level).isNotEmpty)
+                                const Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Icon(Icons.play_arrow, size: 16))
+                            ]))))));
   }
 
   Widget playBar() =>
@@ -488,7 +474,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       ]);
 
   Widget board() {
-    final layout = Layout(game.board.length);
+    final layout = Layout(game.board.length, game.level);
     return SizedBox(
         width: 360,
         height: layout.height,
@@ -499,7 +485,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                     child: CustomPaint(
                         painter: GlassPainter(game.board, selected, move, pour,
                             raise, destination,
-                            background: background)))),
+                            level: game.level, background: background)))),
           if (celebrating != null)
             Positioned.fill(
                 child: IgnorePointer(
@@ -513,7 +499,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                 left: layout.point(i).dx - layout.hitWidth / 2,
                 top: layout.point(i).dy - 4 - (selected == i ? 20 : 0),
                 width: layout.hitWidth,
-                height: 174 * layout.scale + 34 + (selected == i ? 20 : 0),
+                height: (layout.flask
+                        ? 126 * layout.scale + 20
+                        : 174 * layout.scale + 34) +
+                    (selected == i ? 20 : 0),
                 child: Semantics(
                     button: true,
                     selected: selected == i,
@@ -554,8 +543,10 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                             title('${game.steps} / ${game.target}', 15)
                           ])))),
       SizedBox(
-          height:
-              max(275, min(h - 221, Layout(game.board.length).height * 1.23)),
+          height: max(
+              275,
+              min(h - 221,
+                  Layout(game.board.length, game.level).height * 1.23)),
           width: double.infinity,
           child: FittedBox(child: board())),
       Row(children: [

@@ -66,7 +66,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun play(name: String) {
-        if (!active || !effects || (name == "tap" && effect.isNotEmpty())) return
+        if (!active || !effects) return
         val id = sounds[name] ?: return
         stopEffect()
         val gain = when (name) {
@@ -81,20 +81,21 @@ class MainActivity : FlutterActivity() {
                 "pour" -> 2520L
                 "win" -> 1400L
                 "complete" -> 672L
-                else -> 140L
+                else -> 500L
             })
         }
-        if (name != "tap") syncMusic()
+        syncMusic()
     }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         GameAds(this, engine)
         val folder = "flutter_assets/assets/audio/"
-        for (file in listOf("tap.wav", "tuang.mp3", "tabungselesai.mp3", "win.wav")) {
+        for (file in listOf("click.wav", "tuang.mp3", "tabungselesai.mp3", "win.wav")) {
             try {
                 assets.openFd(folder + file).use {
                     val name = when (file) {
+                        "click.wav" -> "tap"
                         "tuang.mp3" -> "pour"
                         "tabungselesai.mp3" -> "complete"
                         else -> file.substringBefore('.')
@@ -128,7 +129,7 @@ class MainActivity : FlutterActivity() {
                         if (!effects) stopEffect()
                     }
                     "playing" -> {
-                        if (playingLevel != enabled) stopEffect()
+                        if (playingLevel != enabled && effect != "tap") stopEffect()
                         playingLevel = enabled
                     }
                     else -> {

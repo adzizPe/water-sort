@@ -47,7 +47,7 @@ Kado Level 30 menampilkan gembok sampai level terbuka. Aturan kunci dan hadiah p
 | `android/app/src/main/res/drawable-xxxhdpi/water_sort.png` | Ikon launcher asli. Format RGB tanpa alpha. |
 | `android/app/src/main/res/drawable*/launch_background.xml` | Latar awal Android |
 | `assets/audio/musikwatersort.mp3` | Musik berulang mulai saat menu Mulai tampil |
-| `assets/audio/tap.wav`, `tuang.mp3`, `win.wav` | Ketukan, air dan kemenangan |
+| `assets/audio/click.wav`, `tuang.mp3`, `win.wav` | Ketukan, air dan kemenangan |
 | `assets/audio/tabungselesai.mp3` | Tabung penuh sewarna |
 
 Potongan dibuat oleh widget Slice dalam lib/design.dart saat aplikasi berjalan. Tiap potongan memakai koordinat piksel pada salinan JPEG, tanpa pengodean ulang. Ganti koordinat bila ukuran gambar berubah. Template tabung 7 menjadi panduan CustomPainter. Versi Android 6+ memakai ilustrasi vektor water_intro.xml saat mulai, kemudian Flutter menampilkan ilustrasi pembuka setelah gambar dimuat. Android 8+ memakai ikon adaptif. Salinan pemindaian identik dengan gambar 6. Semua JPG dan PNG referensi berlatar permanen. Jangan letakkan gambar layar utuh di atas tombol. Aset desain dan audio Flutter terdaftar di pubspec.yaml. Ikon Android ada di AndroidManifest.xml.

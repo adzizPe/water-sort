@@ -6,19 +6,39 @@ import 'package:water_sort/levels.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Coin iklan hanya membayar satu Hint dan terpisah dari Store', () async {
-    SharedPreferences.setMockInitialValues({'level1Stars': 3});
+  test('Saldo lama dan hadiah iklan digabung satu kali setelah reload',
+      () async {
+    SharedPreferences.setMockInitialValues(
+        {'level1Stars': 3, 'bonusCoins': 300});
     final prefs = await SharedPreferences.getInstance();
     final p = Progress(prefs);
-    expect(await p.spendBonus(), isFalse);
-    await p.addBonus();
+    expect(p.coins, 305);
+    expect(await p.addAdReward(), isTrue);
     await prefs.reload();
-    expect(Progress(prefs).bonus, 150);
+    expect(Progress(prefs).coins, 455);
+    for (final n in [305, 155, 5]) {
+      expect(await p.buyHint(), isTrue);
+      await prefs.reload();
+      expect(Progress(prefs).coins, n);
+    }
+    expect(await p.buyHint(), isFalse);
     expect(p.coins, 5);
-    expect(await p.spendBonus(), isTrue);
-    expect(await p.spendBonus(), isFalse);
-    expect(p.bonus, 0);
-    expect(p.coins, 5);
+  });
+  test('Coin level saja dapat dipakai untuk Hint tanpa menghapus bintang',
+      () async {
+    SharedPreferences.setMockInitialValues(
+        {for (int i = 1; i < 30; i++) 'level${i}Stars': 3});
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress(prefs);
+    expect(p.coins, 215);
+    expect(await p.buyHint(), isTrue);
+    await prefs.reload();
+    expect(Progress(prefs).coins, 65);
+    expect(p.unlocked, 30);
+    expect(p.total, 87);
+    expect(await p.buyHint(), isFalse);
+    await p.addAdReward();
+    expect(p.coins, 215);
   });
   test('Satu bintang untuk rute panjang, Hint berhenti saat buntu', () {
     final run = Puzzle(3);

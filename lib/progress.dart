@@ -21,17 +21,28 @@ class Progress {
 
   int get total =>
       List.generate(levels.length, (i) => best(i + 1)).fold(0, (a, b) => a + b);
-  int get bonus => prefs.getInt('bonusCoins') ?? 0;
-  Future<bool> spendBonus() async {
-    if (bonus < 150) return false;
-    return prefs.setInt('bonusCoins', bonus - 150);
-  }
+  static const adReward = 150;
+  static const hintCost = 150;
 
-  Future<bool> addBonus() => prefs.setInt('bonusCoins', bonus + 150);
-  int get coins => [
+  // Stars already record first wins. Only store the net adjustment for
+  // ads and purchases, falling back to the old unspent bonus until first write.
+  int get _adjustment =>
+      prefs.getInt('coinAdjustment') ?? prefs.getInt('bonusCoins') ?? 0;
+  int get coins =>
+      _adjustment +
+      [
         for (int i = 0; i < levels.length; i++)
           if (best(i + 1) > 0) levels[i].reward
-      ].fold(0, (a, b) => a + b);
+      ].fold<int>(0, (a, b) => a + b);
+
+  Future<bool> buyHint() async {
+    if (coins < hintCost) return false;
+    return prefs.setInt('coinAdjustment', _adjustment - hintCost);
+  }
+
+  Future<bool> addAdReward() =>
+      prefs.setInt('coinAdjustment', _adjustment + adReward);
+
   String saved(int level) => prefs.getString('moves$level') ?? '';
   Puzzle open(int level) {
     if (level < 1 || level > unlocked) {

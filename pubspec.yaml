@@ -1,7 +1,7 @@
 name: water_sort
 description: "A new Flutter project."
 publish_to: 'none'
-version: 6.1.0+6100
+version: 6.1.0+6102
 
 environment:
   sdk: ^3.5.4
@@ -28,5 +28,5 @@ flutter:
     - assets/audio/musikwatersort.mp3
     - assets/audio/tuang.mp3
     - assets/audio/tabungselesai.mp3
-    - assets/audio/tap.wav
+    - assets/audio/click.wav
     - assets/audio/win.wav

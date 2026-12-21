@@ -11,7 +11,7 @@ import 'progress.dart';
 export 'audio.dart';
 import 'audio.dart';
 
-const adReward = 150;
+const adReward = Progress.adReward;
 const adLabel = 'Tonton Iklan  +$adReward Coin';
 
 const products = [
@@ -268,73 +268,92 @@ void product(BuildContext context, int i) {
           ]);
 }
 
-void store(BuildContext context) {
+Widget wallet(Progress p) => SizedBox(
+    height: 36,
+    child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Shine(
+            radius: 19,
+            child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const SizedBox.square(dimension: 24, child: coin),
+                  const SizedBox(width: 5),
+                  outlined('${p.coins} Coin', 16, stroke: 1.5)
+                ])))));
+
+void store(BuildContext context, Progress p) {
   panel<void>(
       context,
       'Store',
       (ctx, _) => [
+            wallet(p),
             for (int i = 0; i < products.length; i++)
-              Card(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  elevation: 1,
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      side: const BorderSide(
-                          color: Color(0xff9abfea), width: 1.5)),
-                  child: InkWell(
-                      borderRadius: BorderRadius.circular(15),
-                      onTap: () => product(ctx, i),
-                      child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 7),
-                          child: Row(children: [
-                            SizedBox.square(
-                                dimension: 34, child: productIcons[i]),
-                            const SizedBox(width: 5),
-                            Expanded(
-                                child: Text(products[i].name,
-                                    style: const TextStyle(
-                                        fontSize: 13,
-                                        height: 1.1,
-                                        color: ink,
-                                        fontWeight: FontWeight.w900))),
-                            const SizedBox(width: 3),
-                            Container(
-                                width: 76,
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 6, horizontal: 3),
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    color: const Color(0xffe0efff),
-                                    border: Border.all(
-                                        color: const Color(0xff79abef))),
-                                child: Row(children: [
-                                  const SizedBox.square(
-                                      dimension: 16, child: coin),
-                                  const SizedBox(width: 2),
-                                  Expanded(
-                                      child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: outlined(products[i].price, 15,
-                                              color: const Color(0xffffe449),
-                                              edge: const Color(0xff842200),
-                                              stroke: 1)))
-                                ])),
-                            const SizedBox(width: 5),
-                            Shine(
-                                colors: leaf,
-                                radius: 13,
-                                child: Padding(
+              Press(
+                  child: Card(
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      elevation: 1,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          side: const BorderSide(
+                              color: Color(0xff9abfea), width: 1.5)),
+                      child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () => product(ctx, i),
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 7),
+                              child: Row(children: [
+                                SizedBox.square(
+                                    dimension: 34, child: productIcons[i]),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                    child: Text(products[i].name,
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            height: 1.1,
+                                            color: ink,
+                                            fontWeight: FontWeight.w900))),
+                                const SizedBox(width: 3),
+                                Container(
+                                    width: 76,
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 9, vertical: 9),
-                                    child: outlined('Lihat', 14,
-                                        edge: const Color(0xff0c6824))))
-                          ])))),
+                                        vertical: 6, horizontal: 3),
+                                    decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(10),
+                                        color: const Color(0xffe0efff),
+                                        border: Border.all(
+                                            color: const Color(0xff79abef))),
+                                    child: Row(children: [
+                                      const SizedBox.square(
+                                          dimension: 16, child: coin),
+                                      const SizedBox(width: 2),
+                                      Expanded(
+                                          child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: outlined(
+                                                  products[i].price, 15,
+                                                  color:
+                                                      const Color(0xffffe449),
+                                                  edge: const Color(0xff842200),
+                                                  stroke: 1)))
+                                    ])),
+                                const SizedBox(width: 5),
+                                Shine(
+                                    colors: leaf,
+                                    radius: 13,
+                                    child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 9, vertical: 9),
+                                        child: outlined('Lihat', 14,
+                                            edge: const Color(0xff0c6824))))
+                              ]))))),
             const SizedBox(height: 7),
-            Semantics(
-                label: 'Pembelian akan di proses max 1x24 Jam',
-                child: const Slice(Sheet.store, 194, 1006, 810, 94, radius: 47))
+            const Text('Penukaran belum aktif',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: navy, fontWeight: FontWeight.bold))
           ]);
 }
 
@@ -348,63 +367,68 @@ Widget toggle(Progress p, bool music, StateSetter refresh) {
     if (!music && on) audio.invokeMethod<void>('tap');
   }
 
-  return Semantics(
-      toggled: value,
-      child: Row(children: [
-        Expanded(
-            child: InkWell(
-                onTap: () => set(!value),
-                child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 54),
-                    child: Row(children: [
-                      SizedBox(
-                          width: 34,
-                          child: music
-                              ? const Slice(Sheet.settings, 110, 421, 110, 106,
-                                  radius: 18)
-                              : const Slice(Sheet.settings, 107, 555, 126, 101,
-                                  radius: 15)),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: Text(music ? 'Musik' : 'Sound Effect',
-                              style: const TextStyle(
-                                  color: ink,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16)))
-                    ])))),
-        Container(
-            width: 110,
-            height: 43,
-            decoration: BoxDecoration(
-                color: const Color(0xffdeecff),
-                borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: const Color(0xff9ab3e6), width: 2)),
-            child: Row(children: [
-              for (final option in [true, false])
-                Expanded(
-                    child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => set(option),
-                        child: option == value
-                            ? Shine(
-                                colors: option ? leaf : ocean,
-                                radius: 19,
-                                child: Center(
-                                    child: outlined(option ? 'ON' : 'OFF', 16)))
-                            : Center(
-                                child: Text(option ? 'ON' : 'OFF',
-                                    style: const TextStyle(
-                                        color: ink,
-                                        fontWeight: FontWeight.w900)))))
-            ]))
-      ]));
+  return Press(
+      child: Semantics(
+          toggled: value,
+          child: Row(children: [
+            Expanded(
+                child: InkWell(
+                    onTap: () => set(!value),
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        child: Row(children: [
+                          SizedBox(
+                              width: 34,
+                              child: music
+                                  ? const Slice(
+                                      Sheet.settings, 110, 421, 110, 106,
+                                      radius: 18)
+                                  : const Slice(
+                                      Sheet.settings, 107, 555, 126, 101,
+                                      radius: 15)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                              child: Text(music ? 'Musik' : 'Sound Effect',
+                                  style: const TextStyle(
+                                      color: ink,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16)))
+                        ])))),
+            Container(
+                width: 110,
+                height: 43,
+                decoration: BoxDecoration(
+                    color: const Color(0xffdeecff),
+                    borderRadius: BorderRadius.circular(25),
+                    border:
+                        Border.all(color: const Color(0xff9ab3e6), width: 2)),
+                child: Row(children: [
+                  for (final option in [true, false])
+                    Expanded(
+                        child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => set(option),
+                            child: option == value
+                                ? Shine(
+                                    colors: option ? leaf : ocean,
+                                    radius: 19,
+                                    child: Center(
+                                        child: outlined(
+                                            option ? 'ON' : 'OFF', 16)))
+                                : Center(
+                                    child: Text(option ? 'ON' : 'OFF',
+                                        style: const TextStyle(
+                                            color: ink,
+                                            fontWeight: FontWeight.w900)))))
+                ]))
+          ])));
 }
 
 void settings(BuildContext context, Progress p, [AdProvider? provider]) {
   bool waiting = false;
   panel<void>(context, 'Pengaturan', (ctx, refresh) {
     final items = <(String, VoidCallback)>[
-      ('Store', () => store(ctx)),
+      ('Store', () => store(ctx, p)),
       (
         'Bantuan',
         () => panel<void>(
@@ -436,14 +460,11 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
                   PictureButton(items[i].$1, actions[i], items[i].$2, pad: 2))
       ]),
       const SizedBox(height: 10),
-      if (provider is AndroidAds || p.bonus > 0)
-        Text('Bonus ${p.bonus} Coin | 150 Coin = 1 Hint',
-            textAlign: TextAlign.center),
       GameButton(adLabel, Icons.play_circle_fill_rounded, () async {
         if (waiting) return;
         waiting = true;
         final earned = provider is AndroidAds && await provider.request('coin');
-        if (earned) await p.addBonus();
+        if (earned) await p.addAdReward();
         waiting = false;
         if (!ctx.mounted) return;
         refresh(() {});
@@ -451,10 +472,7 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
             ctx,
             'Iklan Reward',
             (dialog, _) => [
-                  Text(
-                      earned
-                          ? '+150 Coin bonus untuk Hint'
-                          : 'Iklan belum tersedia.',
+                  Text(earned ? '+$adReward Coin' : 'Iklan belum tersedia.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: navy,
@@ -465,15 +483,7 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
                       () => Navigator.pop(dialog))
                 ]);
       }, lime: true),
-      if (provider is AndroidAds)
-        TextButton(
-            onPressed: () async {
-              if (!await provider.request('privacy') && ctx.mounted) {
-                ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
-                    content: Text('Opsi privasi belum tersedia.')));
-              }
-            },
-            child: const Text('Privasi iklan')),
+      if (provider is AndroidAds) _PrivacyOption(provider),
     ];
   });
 }
@@ -532,17 +542,44 @@ class _HintLabelState extends State<HintLabel> {
   }
 }
 
-Future<bool?> hintOffer(BuildContext context, HintQuota quota, int bonus) =>
+Future<bool?> hintOffer(BuildContext context, HintQuota quota, int coins) =>
     panel<bool>(
         context,
         'Hint',
         (ctx, _) => [
               HintLabel(quota, detail: true),
-              if (bonus >= 150)
-                GameButton('150 Coin untuk 1 Hint', Icons.lightbulb,
-                    () => Navigator.pop(ctx, false)),
+              if (coins >= Progress.hintCost)
+                GameButton('${Progress.hintCost} Coin untuk 1 Hint',
+                    Icons.lightbulb, () => Navigator.pop(ctx, false)),
               const SizedBox(height: 14),
               GameButton('Tonton Iklan +1 Hint', Icons.play_circle_fill_rounded,
                   () => Navigator.pop(ctx, true),
                   lime: true),
             ]);
+
+class _PrivacyOption extends StatefulWidget {
+  const _PrivacyOption(this.provider);
+  final AndroidAds provider;
+  @override
+  State<_PrivacyOption> createState() => _PrivacyOptionState();
+}
+
+class _PrivacyOptionState extends State<_PrivacyOption> {
+  late final requiredBySdk = widget.provider.request('privacyRequired');
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+      future: requiredBySdk,
+      builder: (context, snapshot) => snapshot.data == true
+          ? Press(
+              child: IconButton(
+                  tooltip: 'Pilihan privasi',
+                  icon: const Icon(Icons.privacy_tip_outlined, color: navy),
+                  onPressed: () async {
+                    if (!await widget.provider.request('privacy') &&
+                        context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Opsi privasi belum tersedia.')));
+                    }
+                  }))
+          : const SizedBox.shrink());
+}

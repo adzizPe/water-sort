@@ -1,3 +1,25 @@
+# Water Sort 6.1 (6102)
+
+Gunakan Water-Sort-6.1-6102-AdMob.aab dengan unit produksi. Periksa saldo setelah memperbarui aplikasi tanpa menghapus data.
+
+```
+<id-ID>
+Coin level dan bonus iklan kini digabung menjadi satu saldo di menu dan Store. Saat petunjuk gratis habis, gunakan 150 Coin untuk satu Hint.
+</id-ID>
+```
+
+# Water Sort 6.1 (6101)
+
+Bundle 6101 memakai unit produksi. Daftarkan perangkat uji di AdMob sebelum menguji iklan. Untuk distribusi tanpa iklan produksi, ikuti ADMOB.md dan gunakan kode versi unik untuk tiap unggahan baru.
+
+```
+<id-ID>
+Tabung bulat dan bintang hadir di level lanjutan. Saldo Coin dan bonus kini terlihat di menu dan Store. Tombol mendapat efek suara dan animasi baru. Hadiah Level 30 kini terpisah dari gembok.
+</id-ID>
+```
+
+# Arsip rilis sebelumnya
+
 # Water Sort 6.1 (6100)
 
 Paket Android `com.games.watersort`. Gunakan unit iklan uji untuk kedua jalur. Berkas untuk Google Play adalah `build/app/outputs/bundle/release/app-release.aab`. Jangan unggah kunci penandatanganan atau file sandi.

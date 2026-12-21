@@ -123,6 +123,44 @@ void main() {
     await snap('win');
     await tap(find.text('Lanjutkan'));
     expect(find.text('Level 2'), findsOneWidget);
+    await tap(find.byTooltip('Kembali'));
+    for (int i = 1; i < 30; i++) {
+      await prefs.setInt('level${i}Stars', 3);
+    }
+    await prefs.setInt('bonusCoins', 300);
+    await tap(find.byTooltip('Kembali'));
+    await snap('wallet');
+    expect(find.text('515 Coin'), findsOneWidget);
+    expect(find.textContaining('Bonus'), findsNothing);
+    await tap(find.byTooltip('Mulai'));
+    await tap(find.byTooltip('Pengaturan'));
+    expect(find.textContaining('150 Coin ='), findsNothing);
+    await tap(find.byTooltip('Store'));
+    expect(find.text('515 Coin'), findsOneWidget);
+    expect(find.textContaining('Bonus'), findsNothing);
+    await snap('walletStore');
+    await close();
+    await close();
+    for (final level in [11, 15, 21, 30]) {
+      await tap(find.text('$level'));
+      await snap('stage$level');
+      final target = level == 11
+          ? 4
+          : level == 30
+              ? 7
+              : level == 21
+                  ? 6
+                  : 5;
+      await tap(find.byKey(const ValueKey('tube0')));
+      await t.tap(find.byKey(ValueKey('tube$target')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 280));
+      await snap('pour$level');
+      await t.pumpAndSettle();
+      expect(prefs.getString('moves$level'), isNotEmpty);
+      await tap(find.byTooltip('Undo'));
+      await tap(find.byTooltip('Kembali'));
+    }
     await t.pumpWidget(const SizedBox());
   });
 }

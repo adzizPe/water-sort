@@ -6,7 +6,7 @@ Water Sort (com.games.watersort) disediakan oleh [nama pengembang]. Hubungi kami
 
 ## Data permainan
 
-Progres level, langkah permainan, bintang, pengaturan suara, jatah Hint, dan saldo bonus disimpan pada perangkat menggunakan penyimpanan aplikasi. Data ini dapat terhapus ketika aplikasi dihapus atau data aplikasi dibersihkan. Kami tidak menyediakan akun atau sinkronisasi progres melalui server pada versi ini.
+Progres level, langkah permainan, bintang, pengaturan suara, jatah Hint, dan saldo Coin disimpan pada perangkat menggunakan penyimpanan aplikasi. Data ini dapat terhapus ketika aplikasi dihapus atau data aplikasi dibersihkan. Kami tidak menyediakan akun atau sinkronisasi progres melalui server pada versi ini.
 
 ## Iklan dan pilihan privasi
 
@@ -16,7 +16,7 @@ Informasi Google tersedia di https://policies.google.com/technologies/partner-si
 
 ## Penukaran dan akun
 
-Versi ini tidak menyediakan akun atau pemrosesan penukaran hadiah. Kolom pada contoh Store tidak aktif. Coin bonus iklan hanya digunakan untuk Hint di game.
+Versi ini tidak menyediakan akun atau pemrosesan penukaran hadiah. Kolom pada contoh Store tidak aktif. Hadiah level dan iklan masuk ke satu saldo Coin yang dapat digunakan untuk Hint di dalam game. Coin tidak dapat dicairkan.
 
 ## Penyimpanan, penghapusan, dan keamanan
 

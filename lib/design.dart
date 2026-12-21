@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'audio.dart';
+
 import 'package:flutter/material.dart';
 
 // Coordinates refer to the original JPEG pixels. Only the requested region
@@ -233,19 +235,21 @@ class PictureButton extends StatelessWidget {
           label: label,
           button: true,
           enabled: press != null,
-          child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: press,
-                  child: ConstrainedBox(
-                      constraints:
-                          const BoxConstraints(minWidth: 48, minHeight: 48),
-                      child: Padding(
-                          padding: EdgeInsets.all(pad),
-                          child: Opacity(
-                              opacity: press == null ? .63 : 1,
-                              child: picture)))))));
+          child: Press(
+              enabled: press != null,
+              child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: press,
+                      child: ConstrainedBox(
+                          constraints:
+                              const BoxConstraints(minWidth: 48, minHeight: 48),
+                          child: Padding(
+                              padding: EdgeInsets.all(pad),
+                              child: Opacity(
+                                  opacity: press == null ? .63 : 1,
+                                  child: picture))))))));
 }
 
 // Fade out the two static controls in the JPEG without leaving hard corners.
@@ -322,4 +326,58 @@ Widget feather(Widget child,
       blendMode: BlendMode.dstIn,
       child: w);
   return mask(mask(child, true), false);
+}
+
+class Press extends StatefulWidget {
+  const Press({required this.child, this.enabled = true, super.key});
+  final Widget child;
+  final bool enabled;
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(
+      vsync: this,
+      lowerBound: -.25,
+      value: 0,
+      duration: const Duration(milliseconds: 62));
+  int? pointer;
+  void down(PointerDownEvent e) {
+    if (!widget.enabled || pointer != null) return;
+    pointer = e.pointer;
+    audio.invokeMethod<void>('tap');
+    if (!MediaQuery.disableAnimationsOf(context)) controller.forward(from: 0);
+  }
+
+  void release(PointerEvent e) async {
+    if (e.pointer != pointer) return;
+    pointer = null;
+    if (controller.value == 0 && !controller.isAnimating) return;
+    try {
+      if (controller.isAnimating) await controller.forward().orCancel;
+      if (mounted && pointer == null) {
+        controller.animateBack(0,
+            duration: const Duration(milliseconds: 145),
+            curve: Curves.easeOutBack);
+      }
+    } on TickerCanceled {
+      return;
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+      onPointerDown: down,
+      onPointerUp: release,
+      onPointerCancel: release,
+      child: ScaleTransition(
+          scale: Tween<double>(begin: 1, end: .96).animate(controller),
+          child: widget.child));
 }

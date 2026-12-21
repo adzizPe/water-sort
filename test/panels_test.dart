@@ -34,9 +34,10 @@ void main() {
     expect(find.byIcon(Icons.lock_rounded), findsNWidgets(29));
     final gift = t.getCenter(find.byType(LevelGift));
     final lock = t.getCenter(find.byIcon(Icons.lock_rounded).last);
-    expect((lock - gift).distance, lessThan(5));
+    expect((lock - gift).distance, greaterThan(20));
     final number = t.getCenter(find.text('30'));
-    expect(gift.dx, greaterThan(number.dx));
+    expect(gift.dx, lessThan(number.dx));
+    expect(lock.dx, greaterThan(number.dx));
     expect(gift.dy, lessThan(number.dy));
     expect(t.getTopLeft(find.byType(LevelGift)).dy,
         greaterThan(t.getBottomLeft(find.text('25')).dy));

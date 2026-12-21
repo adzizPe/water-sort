@@ -120,55 +120,73 @@ class GameButton extends StatelessWidget {
   final VoidCallback action;
   final bool lime;
   @override
-  Widget build(BuildContext context) => Shine(
-      colors: lime ? leaf : ocean,
-      radius: 26,
-      child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-              onTap: action,
-              borderRadius: BorderRadius.circular(26),
-              child: SizedBox(
-                  height: 51,
-                  width: double.infinity,
-                  child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(children: [
-                            Icon(icon,
-                                color: Colors.white,
-                                size: 28,
-                                shadows: const [
-                                  Shadow(color: navy, offset: Offset(0, 2))
-                                ]),
-                            const SizedBox(width: 6),
-                            outlined(label, 21,
-                                edge: lime ? const Color(0xff10650c) : navy)
-                          ])))))));
+  Widget build(BuildContext context) => Press(
+      child: Shine(
+          colors: lime ? leaf : ocean,
+          radius: 26,
+          child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                  onTap: action,
+                  borderRadius: BorderRadius.circular(26),
+                  child: SizedBox(
+                      height: 51,
+                      width: double.infinity,
+                      child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(children: [
+                                Icon(icon,
+                                    color: Colors.white,
+                                    size: 28,
+                                    shadows: const [
+                                      Shadow(color: navy, offset: Offset(0, 2))
+                                    ]),
+                                const SizedBox(width: 6),
+                                outlined(label, 21,
+                                    edge: lime ? const Color(0xff10650c) : navy)
+                              ]))))))));
 }
 
 typedef Move = ({int from, int to, int count});
 
 class Layout {
   final int count;
-  Layout(this.count);
-  int get columns => count <= 5 ? count : (count + 1) ~/ 2;
-  double get scale => min(count > 5 ? .9 : 1.0, 3.5 / columns);
-  double get height => count <= 5 ? 380 : 494;
+  Layout(this.count, this.level);
+  final int level;
+  bool get flask => level > 10;
+  int get columns => flask
+      ? 3
+      : count <= 5
+          ? count
+          : (count + 1) ~/ 2;
+  double get scale => flask ? .85 : min(count > 5 ? .9 : 1.0, 3.5 / columns);
+  double get height => flask
+      ? (count <= 6 ? 380 : 494)
+      : count <= 5
+          ? 380
+          : 494;
   double get hitWidth => 350 / columns;
   Offset point(int i) {
     final row = i ~/ columns;
+    if (flask) {
+      final n = min(columns, count - row * columns);
+      return Offset((i % columns + .5) * 360 / n,
+          71 + row * (count <= 6 ? 165.0 : 145.0));
+    }
     final n = row == 0 ? columns : count - columns;
     return Offset(
         (i % columns + .5) * 360 / n, count <= 5 ? 118 : 82 + row * 205);
   }
 }
 
+enum Bottle { classic, round, star }
+
 class GlassPainter extends CustomPainter {
   GlassPainter(this.board, this.selected, this.move, this.pour, this.raising,
       this.destination,
-      {required this.background})
+      {required this.background, required this.level})
       : super(
             repaint: background
                 ? null
@@ -176,6 +194,15 @@ class GlassPainter extends CustomPainter {
                     ? raising
                     : pour);
   final bool background;
+  final int level;
+  Bottle shape(int index) => level <= 10
+      ? Bottle.classic
+      : level <= 20
+          ? Bottle.round
+          : level <= 25 || index.isEven
+              ? Bottle.star
+              : Bottle.round;
+
   final Board board;
   final int? selected, destination;
   final Move? move;
@@ -195,7 +222,7 @@ class GlassPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = canvas;
-    final grid = Layout(board.length);
+    final grid = Layout(board.length, level);
     final s = grid.scale;
     final m = move;
     final flow = Curves.easeInOut.transform(((t - .3) / .45).clamp(0, 1));
@@ -209,7 +236,7 @@ class GlassPainter extends CustomPainter {
       c.save();
       c.translate(p.dx, p.dy - (chosen ? raise * 20 : 0));
       c.scale(s);
-      tube(c, board[i], chosen || destination == i,
+      tube(c, shape(i), board[i], chosen || destination == i,
           add: i == m?.to ? flow * m!.count : 0,
           incoming: m == null ? null : board[m.from].last);
       c.restore();
@@ -217,18 +244,28 @@ class GlassPainter extends CustomPainter {
     if (background || m == null) return;
     final from = grid.point(m.from), to = grid.point(m.to);
     final dir = to.dx < 180 ? -1.0 : 1.0;
-    final lip = Offset.lerp(from - const Offset(0, 20),
-        to + Offset(dir * 5, -min(80 * s, to.dy - 34)), lift)!;
+    final lip = Offset.lerp(
+        from - const Offset(0, 20),
+        to + Offset(dir * (level <= 10 ? 5 : -6), -min(80 * s, to.dy - 34)),
+        lift)!;
     final remaining = board[m.from].length - flow * m.count;
+    final classic = level <= 10;
     final h = max(.05, remaining * 51);
     final slope = h >= 87 ? (174 - h) / 30 : 174 * 174 / (120 * h);
-    final angle = dir * lift * atan(slope);
+    final angle =
+        dir * lift * (classic ? atan(slope) : atan2(118 - remaining * 30, 18));
     if (flow > 0 && flow < 1) {
-      final start =
-          lip + Offset(dir * 28 * cos(angle), 28 * sin(angle).abs()) * s;
+      final start = lip +
+          Offset(dir * (classic ? 28 : 18) * cos(angle),
+                  (classic ? 28 : 18) * sin(angle).abs()) *
+              s;
       final end = to +
-          Offset(start.dx - to.dx,
-              s * (174 - 51 * (board[m.to].length + flow * m.count)));
+          Offset(
+              start.dx - to.dx,
+              s *
+                  (classic
+                      ? (174 - 51 * (board[m.to].length + flow * m.count))
+                      : bottleSurface(board[m.to].length + flow * m.count, 0)));
       c.drawLine(
           start,
           end,
@@ -241,8 +278,108 @@ class GlassPainter extends CustomPainter {
     c.translate(lip.dx, lip.dy);
     c.scale(s);
     c.rotate(angle);
-    tube(c, board[m.from], false, remove: flow * m.count, angle: angle);
+    tube(c, shape(m.from), board[m.from], false,
+        remove: flow * m.count, angle: angle);
     c.restore();
+  }
+
+  static final flasks = {
+    Bottle.round: Path()
+      ..moveTo(-18, 0)
+      ..lineTo(-18, 16)
+      ..cubicTo(-82, 42, -56, 126, 0, 126)
+      ..cubicTo(56, 126, 82, 42, 18, 16)
+      ..lineTo(18, 0)
+      ..close(),
+    Bottle.star: Path()
+      ..moveTo(-18, 0)
+      ..lineTo(-18, 14)
+      ..quadraticBezierTo(-18, 29, -31, 32)
+      ..lineTo(-52, 37)
+      ..quadraticBezierTo(-66, 40, -56, 53)
+      ..lineTo(-38, 73)
+      ..quadraticBezierTo(-34, 77, -36, 86)
+      ..lineTo(-42, 112)
+      ..quadraticBezierTo(-44, 128, -30, 121)
+      ..lineTo(-6, 109)
+      ..quadraticBezierTo(0, 106, 6, 109)
+      ..lineTo(30, 121)
+      ..quadraticBezierTo(44, 128, 42, 112)
+      ..lineTo(36, 86)
+      ..quadraticBezierTo(34, 77, 38, 73)
+      ..lineTo(56, 53)
+      ..quadraticBezierTo(66, 40, 52, 37)
+      ..lineTo(31, 32)
+      ..quadraticBezierTo(18, 29, 18, 14)
+      ..lineTo(18, 0)
+      ..close()
+  };
+  double bottleSurface(double units, double angle) {
+    final a = angle.abs();
+    return (126 - 34 * units) * cos(a) + (56 - 32 * units) * sin(a);
+  }
+
+  void drawBottle(Canvas c, Bottle kind, List<Water> layers, bool active,
+      double angle, double add, double remove, Water? incoming) {
+    final path = flasks[kind]!;
+    const bounds = Rect.fromLTRB(-61, 0, 61, 126);
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.4
+      ..color = active ? Colors.yellow : Colors.white;
+    c.drawPath(path, Paint()..color = const Color(0x88271c88));
+    c.save();
+    c.clipPath(path);
+    c.save();
+    c.rotate(-angle);
+    // Keep the top colour in contact with the rim during a pour.
+    final left = layers.length - remove;
+    final tilt = angle.abs();
+    final fraction =
+        tilt == 0 ? 0.0 : (tilt / atan2(118 - left * 30, 18)).clamp(0.0, 1.0);
+    final correction = (18 * sin(tilt) - bottleSurface(left, angle)) * fraction;
+    double units = 0;
+    void layer(Water water, double n) {
+      if (n <= 0) return;
+      final lower =
+          units == 0 ? 160.0 : bottleSurface(units, angle) + correction;
+      units += n;
+      final top = bottleSurface(units, angle) + correction;
+      c.drawRect(Rect.fromLTRB(-160, top, 160, lower + .5),
+          Paint()..color = colors[water.index]);
+      c.drawRect(Rect.fromLTRB(-160, top, 160, top + 2),
+          Paint()..color = Colors.white30);
+    }
+
+    for (int i = 0; i < layers.length; i++) {
+      layer(layers[i], (layers.length - remove - i).clamp(0, 1));
+    }
+    if (add > 0) layer(incoming!, add);
+    c.restore();
+    c.drawRect(
+        bounds,
+        Paint()
+          ..shader = const LinearGradient(colors: [
+            Colors.white54,
+            Colors.white10,
+            Colors.transparent,
+            Color(0x44080065),
+            Colors.white38
+          ], stops: [
+            0,
+            .21,
+            .46,
+            .86,
+            1
+          ]).createShader(bounds));
+    c.drawOval(
+        const Rect.fromLTWH(-34, 40, 13, 20), Paint()..color = Colors.white38);
+    c.restore();
+    c.drawPath(path, edge);
+    final rim = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-24, -6, 48, 12), const Radius.circular(6));
+    c.drawRRect(rim, Paint()..color = const Color(0xff574bce));
+    c.drawRRect(rim, edge);
   }
 
   // Invert the projected area of a tilted rectangular column so layers stay level.
@@ -267,8 +404,12 @@ class GlassPainter extends CustomPainter {
         ]).createShader(const Rect.fromLTWH(-30, 0, 60, 174))
   ];
 
-  void tube(Canvas c, List<Water> layers, bool active,
+  void tube(Canvas c, Bottle kind, List<Water> layers, bool active,
       {double angle = 0, double add = 0, double remove = 0, Water? incoming}) {
+    if (kind != Bottle.classic) {
+      drawBottle(c, kind, layers, active, angle, add, remove, incoming);
+      return;
+    }
     const rect = Rect.fromLTWH(-30, 0, 60, 174);
     final glass = RRect.fromRectAndCorners(rect,
         bottomLeft: const Radius.circular(30),
@@ -364,6 +505,7 @@ class GlassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GlassPainter oldDelegate) =>
+      level != oldDelegate.level ||
       background != oldDelegate.background ||
       board != oldDelegate.board ||
       selected != oldDelegate.selected ||

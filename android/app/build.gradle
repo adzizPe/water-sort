@@ -9,7 +9,7 @@ def ids = new groovy.json.JsonSlurper().parse(rootProject.file('../admob_ids.jso
 def upload = new Properties()
 def keyFile = rootProject.file('key.properties')
 if (keyFile.exists()) keyFile.withInputStream { upload.load(it) }
-def live = project.findProperty('waterLiveAds') == 'true'
+def live = project.findProperty('waterLiveAds') != 'false'
 android {
     namespace = "com.games.watersort"
     compileSdk = 36
@@ -34,7 +34,7 @@ android {
         manifestPlaceholders.admobApp = ids.android_app_id
         def demo = 'ca-app-pub-3940256099942544/'
         [banner_menu:'6300978111', interstitial_level:'1033173712', reward_hint:'5224354917', reward_coin:'5224354917'].each { key, sample ->
-            resValue 'string', key, live ? ids[key] : demo + sample
+            resValue 'string', key, demo + sample
         }
         targetSdk = 36
         versionCode = flutter.versionCode
@@ -55,6 +55,11 @@ android {
 
     buildTypes {
         release {
+            if (live) {
+                ['banner_menu','interstitial_level','reward_hint','reward_coin'].each { key ->
+                    resValue 'string', key, ids[key]
+                }
+            }
             signingConfig = keyFile.exists() ? signingConfigs.uploadKey : signingConfigs.debug
         }
     }
