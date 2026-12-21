@@ -162,5 +162,29 @@ void main() {
       await tap(find.byTooltip('Kembali'));
     }
     await t.pumpWidget(const SizedBox());
+    await prefs.clear();
+    const channel = MethodChannel('water/updates');
+    bool required = false;
+    final messenger = t.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => required);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await t.pumpWidget(
+        RepaintBoundary(key: key, child: WaterSort(prefs, reminders: true)));
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    expect(find.text('Hari ke-1 dari 14'), findsOneWidget);
+    await snap('absen');
+    await tap(find.text('Lanjutkan'));
+    required = true;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Update sekarang'), findsOneWidget);
+    await snap('update');
+    required = false;
+    await tap(find.text('Cek ulang'));
+    expect(find.text('Update sekarang'), findsNothing);
+    expect(find.text('Hari ke-1 dari 14'), findsNothing);
+    await t.pumpWidget(const SizedBox());
   });
 }

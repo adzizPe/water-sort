@@ -56,10 +56,7 @@ class Puzzle {
 
   static int amount(Board state, int from, int to) {
     final a = state[from], b = state[to];
-    if (from == to ||
-        a.isEmpty ||
-        b.length >= capacity ||
-        (b.isNotEmpty && a.last != b.last)) return 0;
+    if (from == to || a.isEmpty || b.length >= capacity) return 0;
     return min(capacity - b.length,
         a.reversed.takeWhile((layer) => layer == a.last).length);
   }
@@ -96,9 +93,14 @@ class Puzzle {
       ]..sort());
   static StepPair? hint(Board initial) {
     if (solved(initial)) return null;
+    // Prefer matching colours to keep large boards fast. Allow mixing for recovery.
+    return _search(initial, false) ?? _search(initial, true);
+  }
+
+  static StepPair? _search(Board initial, bool mix) {
     final seen = {_key(initial)};
     final q = Queue<(Board, StepPair?)>()..add((initial, null));
-    while (q.isNotEmpty) {
+    while (q.isNotEmpty && (!mix || seen.length < 12000)) {
       final (state, first) = q.removeFirst();
       for (int i = 0; i < state.length; i++) {
         if (state[i].isEmpty) continue;
@@ -107,6 +109,9 @@ class Puzzle {
           if (state[j].isEmpty) {
             if (triedEmpty) continue;
             triedEmpty = true;
+          }
+          if (!mix && state[j].isNotEmpty && state[i].last != state[j].last) {
+            continue;
           }
           final n = amount(state, i, j);
           if (n == 0) continue;

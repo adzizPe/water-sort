@@ -436,7 +436,7 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
             'Cara bermain',
             (c, _) => [
                   const Text(
-                      '1. Ketuk tabung berisi air, lalu ketuk tujuan. Ketuk tabung asal lagi untuk membatalkan.\n\n2. Tuang ke tabung kosong atau warna teratas yang sama. Maksimal 3 lapisan.\n\n3. Isi setiap tabung dengan 3 lapisan sewarna. Tabung kosong boleh dibiarkan kosong.\n\nHint menunjukkan asal dan tujuan. Setelah 3 Hint terpakai, tunggu 10 menit atau tonton iklan untuk 1 Hint tambahan. Undo mengembalikan satu langkah. Reset mengulang level.\n\nRaih 3 bintang sesuai target, 2 jika lebih 1–2 langkah, atau 1 jika lebih banyak. Hadiah level hanya diberikan saat pertama kali menang.')
+                      '1. Ketuk tabung berisi air, lalu ketuk tujuan. Ketuk tabung asal lagi untuk membatalkan.\n\n2. Tuang ke tabung mana pun yang masih muat, termasuk ke atas warna berbeda. Maksimal 3 lapisan.\n\n3. Isi setiap tabung dengan 3 lapisan sewarna. Tabung kosong boleh dibiarkan kosong.\n\nHint menunjukkan asal dan tujuan. Setelah 3 Hint terpakai, tunggu 10 menit atau tonton iklan untuk 1 Hint tambahan. Undo mengembalikan satu langkah. Reset mengulang level.\n\nRaih 3 bintang sesuai target, 2 jika lebih 1–2 langkah, atau 1 jika lebih banyak. Hadiah level hanya diberikan saat pertama kali menang.')
                 ])
       ),
       (

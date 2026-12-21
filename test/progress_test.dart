@@ -6,6 +6,23 @@ import 'package:water_sort/levels.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Absensi 14 tanggal unik, hadiah sekali dan tetap setelah reload',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress(prefs);
+    for (int i = 1; i <= 14; i++) {
+      final d = DateTime(2026, 12, i * 2);
+      expect(await p.checkIn(d), true);
+      expect(await p.checkIn(d), false);
+      expect(p.coins, i == 14 ? 150 : 0);
+    }
+    await prefs.reload();
+    expect(await Progress(prefs).checkIn(DateTime(2027, 1, 1)), false);
+    expect(p.coins, 150);
+    expect(await p.buyHint(), true);
+    expect(p.coins, 0);
+  });
   test('Saldo lama dan hadiah iklan digabung satu kali setelah reload',
       () async {
     SharedPreferences.setMockInitialValues(
@@ -52,6 +69,7 @@ void main() {
       expect(run.pour(next.from, next.to), true);
     }
     expect(run.stars, 1);
+    expect(Puzzle.hint(Puzzle.decode('01|01|10')), isNotNull);
     expect(Puzzle.hint(Puzzle.decode('01|12|20')), isNull);
   });
   test('30 level unik, hint legal hingga menang dan target optimal', () {

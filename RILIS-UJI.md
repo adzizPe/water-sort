@@ -1,3 +1,13 @@
+# Water Sort 6.1 (6103)
+
+<id-ID>
+Kini kamu bisa menuang air ke warna berbeda selama tabung masih muat.
+Buka game pada 14 hari berbeda untuk mendapatkan 150 Coin.
+Game akan memberi tahu saat pembaruan tersedia melalui Google Play.
+</id-ID>
+
+Uji pembaruan dengan menginstal 6103 melalui Google Play dan merilis versi yang lebih tinggi untuk akun penguji yang sama. Verifikasi popup dan tombol Update sekarang. Absensi tersimpan di perangkat dan tidak memeriksa status penguji di Google Play.
+
 # Water Sort 6.1 (6102)
 
 Gunakan Water-Sort-6.1-6102-AdMob.aab dengan unit produksi. Periksa saldo setelah memperbarui aplikasi tanpa menghapus data.

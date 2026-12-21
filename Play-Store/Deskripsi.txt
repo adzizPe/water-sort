@@ -7,7 +7,7 @@ Pisahkan warna air dalam 30 level teka-teki dan raih tiga bintang di tiap level.
 Deskripsi lengkap
 Dua warna, tiga tabung, dan satu ruang kosong. Bisakah kamu menyelesaikan level pertama dalam lima langkah?
 
-Di Water Sort, ketuk tabung berisi air, lalu pilih tabung tujuan. Air hanya bisa dituang ke tabung kosong atau ke atas warna yang sama. Setiap tabung yang berisi air harus penuh dengan satu warna. Tabung kosong boleh tetap kosong.
+Di Water Sort, ketuk tabung berisi air, lalu pilih tabung tujuan. Tuang air ke tabung mana pun yang masih muat, termasuk ke atas warna berbeda. Setiap tabung yang berisi air harus penuh dengan satu warna. Tabung kosong boleh tetap kosong.
 
 Saat warna makin banyak, satu ruang kosong bisa mengubah seluruh strategi. Coba simpan ruang itu untuk memisahkan lapisan yang sulit dijangkau.
 

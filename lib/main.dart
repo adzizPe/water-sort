@@ -12,6 +12,7 @@ import 'game.dart';
 import 'levels.dart';
 import 'progress.dart';
 import 'dialogs.dart';
+import 'daily.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,18 +32,21 @@ Future<void> main() async {
   final ads = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? AndroidAds()
       : null;
-  runApp(WaterSort(await prefs, adProvider: ads));
+  runApp(WaterSort(await prefs, adProvider: ads, reminders: true));
 }
 
 enum Screen { splash, menu, levels, play, victory }
 
 class WaterSort extends StatelessWidget {
-  const WaterSort(this.prefs, {this.adProvider, super.key});
+  const WaterSort(this.prefs,
+      {this.adProvider, this.reminders = false, super.key});
+  final bool reminders;
   final AdProvider? adProvider;
   final SharedPreferences prefs;
   @override
   Widget build(BuildContext context) => MaterialApp(
       title: 'Water Sort',
+      builder: reminders ? (_, child) => DailyGate(prefs, child!) : null,
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
       home: Home(prefs, adProvider: adProvider));
@@ -184,7 +188,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     setState(() {
       solving = false;
       if (step == null) {
-        notice = 'Jalan buntu. Coba Undo atau Reset.';
+        notice = 'Hint belum ditemukan. Coba Undo atau Reset.';
       } else {
         select(step.from);
         destination = step.to;
@@ -215,9 +219,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     }
     final count = Puzzle.amount(game.board, from, i);
     if (count == 0) {
-      setState(() => notice = game.board[i].length == Puzzle.capacity
-          ? 'Tabung tujuan penuh.'
-          : 'Warna teratas berbeda.');
+      setState(() => notice = 'Tabung tujuan penuh.');
       return;
     }
     setState(() {

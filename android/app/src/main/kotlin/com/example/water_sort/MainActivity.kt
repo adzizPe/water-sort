@@ -1,5 +1,9 @@
 package com.games.watersort
 
+import android.content.Intent
+import android.net.Uri
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
@@ -90,6 +94,25 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         GameAds(this, engine)
+        val updates = AppUpdateManagerFactory.create(this)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "water/updates").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "check" -> updates.appUpdateInfo.addOnSuccessListener { info ->
+                    result.success(when (info.updateAvailability()) {
+                        UpdateAvailability.UPDATE_AVAILABLE, UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
+                        UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
+                        else -> null
+                    })
+                }.addOnFailureListener { result.success(null) }
+                "open" -> {
+                    val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName"))
+                    val opened = runCatching { startActivity(link.setPackage("com.android.vending")) }
+                        .recoverCatching { startActivity(link.setPackage(null)) }.isSuccess
+                    result.success(opened)
+                }
+                else -> result.notImplemented()
+            }
+        }
         val folder = "flutter_assets/assets/audio/"
         for (file in listOf("click.wav", "tuang.mp3", "tabungselesai.mp3", "win.wav")) {
             try {

@@ -28,7 +28,21 @@ class Progress {
   // ads and purchases, falling back to the old unspent bonus until first write.
   int get _adjustment =>
       prefs.getInt('coinAdjustment') ?? prefs.getInt('bonusCoins') ?? 0;
+  static const dailyReward = 150;
+  List<String> get dates => prefs.getStringList('attendance.v1') ?? [];
+  int get attendance => dates.length;
+  Future<bool> checkIn(DateTime now) async {
+    final day = now.toLocal().toIso8601String().split('T').first;
+    final days = dates;
+    if (days.length >= 14 ||
+        (days.isNotEmpty && days.last.compareTo(day) >= 0)) {
+      return false;
+    }
+    return prefs.setStringList('attendance.v1', [...days, day]);
+  }
+
   int get coins =>
+      (attendance == 14 ? dailyReward : 0) +
       _adjustment +
       [
         for (int i = 0; i < levels.length; i++)

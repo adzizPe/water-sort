@@ -14,7 +14,10 @@ void main() {
     expect(g.pour(0, 0), false);
     expect(g.pour(0, 1), false);
     expect(g.pour(0, 2), true);
-    expect(g.pour(0, 2), false);
+    expect(g.pour(0, 2), true);
+    expect(g.board[2], [a, b]);
+    expect(Puzzle.restore(1, g.record).board, g.board);
+    g.undo();
     expect(g.steps, 1);
     g.pour(1, 0);
     expect(g.board, [
@@ -57,7 +60,7 @@ void main() {
           [a, b, b],
           [a]
         ], 0, 1),
-        0);
+        2);
   });
   test('Penuh sewarna, parsial, campur, dan kosong', () {
     expect(Puzzle.complete([a, a, a]), true);
