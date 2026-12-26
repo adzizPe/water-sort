@@ -161,6 +161,25 @@ void main() {
       await tap(find.byTooltip('Undo'));
       await tap(find.byTooltip('Kembali'));
     }
+    for (int i = 30; i < 200; i++) {
+      await prefs.setInt('level${i}Stars', 3);
+    }
+    await tap(find.text('Kiri'));
+    await snap('galaksi');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await prefs.setInt('seconds200', 60);
+    await tap(find.text('200'));
+    await snap('challenge');
+    for (int i = 0; i < 61; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    await t.pumpAndSettle();
+    expect(find.text('GAME OVER'), findsOneWidget);
+    await snap('gameover');
+    await tap(find.text('Coba lagi'));
+    expect(find.text('1:00  '), findsOneWidget);
+    await tap(find.byTooltip('Kembali'));
+    expect(find.text('200'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await prefs.clear();
     const channel = MethodChannel('water/updates');

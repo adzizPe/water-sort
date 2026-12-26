@@ -1,3 +1,11 @@
+# Water Sort 6.2 (6200)
+
+<id-ID>
+Jelajahi 200 level dalam tujuh bab. Mulai Level 31, raih tiga bintang untuk tambahan 10 Coin per level. Taklukkan tantangan waktu setiap 10 level mulai Level 40. Bisakah kamu menyelesaikan Level 200 dalam satu menit?
+</id-ID>
+
+Uji dengan memperbarui dari 6103 tanpa menghapus data. Cek progres lama, navigasi bab, satu ruang kosong di Level 33, waktu Level 40, dan hadiah tiga bintang saat mengulang level.
+
 # Water Sort 6.1 (6103)
 
 <id-ID>

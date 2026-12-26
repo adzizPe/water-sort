@@ -15,6 +15,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var gameAds: GameAds? = null
     private val handler = Handler(Looper.getMainLooper())
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()
     private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attrs).build()
@@ -93,7 +94,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        GameAds(this, engine)
+        gameAds = GameAds(this, engine)
         val updates = AppUpdateManagerFactory.create(this)
         MethodChannel(engine.dartExecutor.binaryMessenger, "water/updates").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -168,11 +169,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        gameAds?.resume()
         active = true
         syncMusic()
     }
 
     override fun onPause() {
+        gameAds?.pause()
         active = false
         stopEffect()
         syncMusic()
@@ -180,6 +183,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        gameAds?.dispose()
         handler.removeCallbacksAndMessages(null)
         ready = false
         player.release()

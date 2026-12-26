@@ -7,6 +7,12 @@ enum Water { blue, pink, yellow, green, violet, orange, red }
 typedef Board = List<List<Water>>;
 typedef StepPair = ({int from, int to});
 
+int timeLimit(int level) =>
+    level > 30 && level % 10 == 0 ? 120 - ((level - 40) ~/ 40) * 15 : 0;
+int prize(int level, int stars) => stars == 0
+    ? 0
+    : levels[level - 1].reward + (level > 30 && stars == 3 ? 10 : 0);
+
 class Puzzle {
   static const capacity = 3;
   static const Board start = [

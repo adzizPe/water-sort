@@ -72,9 +72,23 @@ void main() {
     expect(Puzzle.hint(Puzzle.decode('01|01|10')), isNotNull);
     expect(Puzzle.hint(Puzzle.decode('01|12|20')), isNull);
   });
-  test('30 level unik, hint legal hingga menang dan target optimal', () {
-    expect(levels.length, 30);
-    expect(levels.map((e) => e.tubes).toSet().length, 30);
+  test('Bonus bintang tidak berulang dan level lama tetap sama', () async {
+    SharedPreferences.setMockInitialValues(
+        {'level30Stars': 3, 'level40Stars': 2});
+    final prefs = await SharedPreferences.getInstance();
+    final p = Progress(prefs);
+    expect(p.coins, 50);
+    await prefs.setInt('level40Stars', 3);
+    expect(p.coins, 60);
+    await prefs.reload();
+    expect(p.coins, 60);
+    expect(timeLimit(30), 0);
+    expect(timeLimit(40), 120);
+    expect(timeLimit(200), 60);
+  });
+  test('200 level unik, hint legal hingga menang sesuai target', () {
+    expect(levels.length, 200);
+    expect(levels.map((e) => e.tubes).toSet().length, 200);
     for (int i = 1; i <= levels.length; i++) {
       final g = Puzzle(i);
       expect(g.won, false);

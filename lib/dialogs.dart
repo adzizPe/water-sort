@@ -436,7 +436,7 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
             'Cara bermain',
             (c, _) => [
                   const Text(
-                      '1. Ketuk tabung berisi air, lalu ketuk tujuan. Ketuk tabung asal lagi untuk membatalkan.\n\n2. Tuang ke tabung mana pun yang masih muat, termasuk ke atas warna berbeda. Maksimal 3 lapisan.\n\n3. Isi setiap tabung dengan 3 lapisan sewarna. Tabung kosong boleh dibiarkan kosong.\n\nHint menunjukkan asal dan tujuan. Setelah 3 Hint terpakai, tunggu 10 menit atau tonton iklan untuk 1 Hint tambahan. Undo mengembalikan satu langkah. Reset mengulang level.\n\nRaih 3 bintang sesuai target, 2 jika lebih 1–2 langkah, atau 1 jika lebih banyak. Hadiah level hanya diberikan saat pertama kali menang.')
+                      '1. Ketuk tabung berisi air, lalu ketuk tujuan. Ketuk tabung asal lagi untuk membatalkan.\n\n2. Tuang ke tabung mana pun yang masih muat, termasuk ke atas warna berbeda. Maksimal 3 lapisan.\n\n3. Isi setiap tabung dengan 3 lapisan sewarna. Tabung kosong boleh dibiarkan kosong.\n\nHint menunjukkan asal dan tujuan. Setelah 3 Hint terpakai, tunggu 10 menit atau tonton iklan untuk 1 Hint tambahan. Undo mengembalikan satu langkah. Reset mengulang level.\n\nRaih 3 bintang sesuai target, 2 jika lebih 1–2 langkah, atau 1 jika lebih banyak. Hadiah level diberikan sekali. Mulai Level 31, raih 3 bintang untuk tambahan 10 Coin sekali per level. Setiap kelipatan 10 mulai Level 40 berpacu dengan waktu. Jika waktu habis, ulangi level tersebut.')
                 ])
       ),
       (
@@ -460,10 +460,15 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
                   PictureButton(items[i].$1, actions[i], items[i].$2, pad: 2))
       ]),
       const SizedBox(height: 10),
-      GameButton(adLabel, Icons.play_circle_fill_rounded, () async {
+      GameButton(
+          waiting ? 'Memuat iklan...' : adLabel, Icons.play_circle_fill_rounded,
+          () async {
         if (waiting) return;
-        waiting = true;
-        final earned = provider is AndroidAds && await provider.request('coin');
+        refresh(() => waiting = true);
+        final earned = provider is AndroidAds &&
+            await provider.reward('coin',
+                visible: () =>
+                    ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true);
         if (earned) await p.addAdReward();
         waiting = false;
         if (!ctx.mounted) return;
@@ -472,7 +477,12 @@ void settings(BuildContext context, Progress p, [AdProvider? provider]) {
             ctx,
             'Iklan Reward',
             (dialog, _) => [
-                  Text(earned ? '+$adReward Coin' : 'Iklan belum tersedia.',
+                  Text(
+                      earned
+                          ? '+$adReward Coin'
+                          : provider is AndroidAds
+                              ? provider.message
+                              : 'Iklan belum tersedia.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: navy,

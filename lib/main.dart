@@ -35,7 +35,7 @@ Future<void> main() async {
   runApp(WaterSort(await prefs, adProvider: ads, reminders: true));
 }
 
-enum Screen { splash, menu, levels, play, victory }
+enum Screen { splash, menu, levels, play, victory, timeout }
 
 class WaterSort extends StatelessWidget {
   const WaterSort(this.prefs,
@@ -75,6 +75,69 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   String? notice;
   bool solving = false;
   int earned = 0;
+  int chapter = 0;
+  static const perPage = 30;
+  Timer? countdown;
+  final seconds = ValueNotifier<int>(0);
+  String get clockKey => 'seconds${game.level}';
+  void saveClock() {
+    if (timeLimit(game.level) > 0 && !game.won) {
+      widget.prefs.setInt(clockKey, seconds.value);
+    }
+  }
+
+  void startClock({bool fresh = false}) {
+    countdown?.cancel();
+    final limit = timeLimit(game.level);
+    if (limit == 0) return;
+    seconds.value = fresh
+        ? limit
+        : (widget.prefs.getInt(clockKey) ?? limit).clamp(1, limit);
+    if (fresh) saveClock();
+    countdown = Timer.periodic(const Duration(seconds: 1), (tick) {
+      if (screen != Screen.play || game.won) {
+        tick.cancel();
+        return;
+      }
+      if (solving ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      if (seconds.value > 0) seconds.value--;
+      if (seconds.value == 0) {
+        if (move != null) {
+          pour.stop();
+          move = null;
+          queuedSource = null;
+        }
+        tick.cancel();
+        game.reset();
+        widget.prefs.remove(clockKey);
+        unawaited(progress.save(game));
+        go(Screen.timeout);
+      } else if (seconds.value % 5 == 0) {
+        saveClock();
+      }
+    });
+  }
+
+  Widget expired() => FoamPanel(
+      name: 'GAME OVER',
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.hourglass_disabled_rounded,
+            color: Colors.deepOrange, size: 48),
+        Text('Waktu Level ${game.level} habis',
+            style: const TextStyle(
+                fontSize: 19, color: navy, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        GameButton('Coba lagi', Icons.refresh, () => open(game.level),
+            lime: true),
+        const SizedBox(height: 10),
+        GameButton(
+            'Pilih level', Icons.grid_view_rounded, () => go(Screen.levels))
+      ]));
+
   bool get busy =>
       move != null || solving || (screen == Screen.play && game.won);
 
@@ -102,6 +165,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    countdown?.cancel();
+    seconds.dispose();
     timer.cancel();
     pour.dispose();
     raise.dispose();
@@ -122,6 +187,15 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
 
   void go(Screen next) {
     if (busy) return;
+    if (screen == Screen.play && next != Screen.play) {
+      countdown?.cancel();
+      if (next != Screen.timeout) saveClock();
+    }
+    if (next == Screen.levels) {
+      chapter =
+          ((screen == Screen.menu ? progress.unlocked : game.level) - 1) ~/
+              perPage;
+    }
     if (screen == Screen.splash && next == Screen.menu) {
       final provider = ads.provider;
       if (provider is AndroidAds) unawaited(provider.request('start'));
@@ -139,6 +213,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     if (busy || level > progress.unlocked) return;
     game = progress.open(level);
     go(Screen.play);
+    startClock();
   }
 
   void select(int i) {
@@ -176,8 +251,11 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       if (!awarded) {
         setState(() {
           solving = false;
-          notice =
-              payWithCoins ? 'Pembelian Hint gagal.' : 'Iklan belum tersedia.';
+          notice = payWithCoins
+              ? 'Pembelian Hint gagal.'
+              : ads.provider is AndroidAds
+                  ? (ads.provider as AndroidAds).message
+                  : 'Iklan belum tersedia.';
         });
         return;
       }
@@ -250,11 +328,14 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       }
       if (!wasComplete && Puzzle.complete(game.board[i])) celebrating = i;
       if (game.won) {
+        countdown?.cancel();
+        final best = progress.best(game.level);
         earned =
-            progress.best(game.level) == 0 ? levels[game.level - 1].reward : 0;
+            prize(game.level, max(best, game.stars)) - prize(game.level, best);
       }
     });
     // Save the committed move immediately, including the last winning pour.
+    saveClock();
     final saving = progress.save(game);
     if (celebrating == i) {
       if (progress.effects && !game.won) audio.invokeMethod<void>('complete');
@@ -287,6 +368,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       cancelBurst();
       game.reset();
     });
+    startClock(fresh: true);
     await progress.save(game);
   }
 
@@ -348,10 +430,12 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Widget levelsPage(double h) {
     final width = MediaQuery.sizeOf(context).width;
     final cols = width < 300 ? 4 : 5;
-    final rows = (levels.length / cols).ceil();
-    final logoHeight = (h * .285).clamp(116.0, 238.0);
+    final first = chapter * perPage + 1;
+    final last = min(first + perPage - 1, levels.length);
+    final rows = (perPage / cols).ceil();
+    final logoHeight = (h * .21).clamp(98.0, 190.0);
     final tileHeight =
-        ((h - 64 - logoHeight - (rows - 1) * 7) / rows).clamp(48.0, 78.0);
+        ((h - 114 - logoHeight - (rows - 1) * 7) / rows).clamp(48.0, 78.0);
     final unlocked = progress.unlocked;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(
@@ -364,6 +448,38 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                   () => settings(context, progress, ads.provider))
             ])
           ])),
+      Row(children: [
+        Expanded(
+            child: GameButton(
+                'Kiri',
+                Icons.chevron_left,
+                () => setState(() => chapter = chapter == 0
+                    ? (levels.length - 1) ~/ perPage
+                    : chapter - 1))),
+        Expanded(
+            flex: 3,
+            child: Center(
+                child: Column(children: [
+              title('Level $first - $last', 18),
+              title(
+                  const [
+                    'Laguna',
+                    'Karang',
+                    'Kristal',
+                    'Aurora',
+                    'Nebula',
+                    'Supernova',
+                    'Galaksi'
+                  ][chapter],
+                  14)
+            ]))),
+        Expanded(
+            child: GameButton(
+                'Kanan',
+                Icons.chevron_right,
+                () => setState(
+                    () => chapter = last == levels.length ? 0 : chapter + 1)))
+      ]),
       const SizedBox(height: 9),
       GridView(
           padding: EdgeInsets.symmetric(horizontal: width >= 340 ? 8 : 2),
@@ -376,7 +492,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
               crossAxisSpacing: 7,
               mainAxisExtent: tileHeight),
           children: [
-            for (int i = 1; i <= levels.length; i++) levelTile(i, unlocked)
+            for (int i = first; i <= last; i++) levelTile(i, unlocked)
           ])
     ]);
   }
@@ -384,7 +500,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Widget levelTile(int level, int unlocked) {
     final locked = level > unlocked, score = progress.best(level);
     final active = level == unlocked;
-    final gift = level == 30;
+    final gift = level == 30 || timeLimit(level) > 0;
     return Semantics(
         label: 'Level $level${locked ? ", terkunci" : ""}',
         button: true,
@@ -526,6 +642,42 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
   Widget play(double h) {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       playBar(),
+      if (game.level > 30)
+        SizedBox(
+            height: 36,
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Shine(
+                    colors: timeLimit(game.level) > 0 ? sunset : ocean,
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (timeLimit(game.level) > 0) ...[
+                            const Icon(Icons.timer, color: Colors.white),
+                            ValueListenableBuilder<int>(
+                                valueListenable: seconds,
+                                builder: (_, s, child) => title(
+                                    '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}  ',
+                                    18))
+                          ] else if (levels[game.level - 1]
+                                  .tubes
+                                  .endsWith('||') ==
+                              false)
+                            title('1 ruang  ', 15),
+                          const SizedBox.square(dimension: 21, child: coin),
+                          title(
+                              progress.best(game.level) == 0
+                                  ? ' +${levels[game.level - 1].reward}  '
+                                  : '  ',
+                              16),
+                          const Icon(Icons.star_rounded, color: Colors.amber),
+                          title(
+                              progress.best(game.level) == 3
+                                  ? ' Sempurna'
+                                  : ' x3 +10',
+                              16)
+                        ]))))),
       SizedBox(
           height: 32,
           child: Center(
@@ -547,7 +699,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
       SizedBox(
           height: max(
               275,
-              min(h - 221,
+              min(h - (game.level > 30 ? 257 : 221),
                   Layout(game.board.length, game.level).height * 1.23)),
           width: double.infinity,
           child: FittedBox(child: board())),
@@ -689,6 +841,7 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                       Screen.menu => menu(h),
                       Screen.levels => levelsPage(h),
                       Screen.play => play(h),
+                      Screen.timeout => expired(),
                       Screen.victory => victory()
                     };
                     return SingleChildScrollView(

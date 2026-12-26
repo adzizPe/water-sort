@@ -3,6 +3,9 @@ package com.games.watersort
 import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
 import com.google.android.gms.ads.*
@@ -16,6 +19,56 @@ import io.flutter.plugin.platform.*
 class GameAds(private val host: Activity, engine: FlutterEngine) {
     private val consent = UserMessagingPlatform.getConsentInformation(host)
     private var initialized = false
+    private var initializing = false
+    private var active = true
+    private var started = false
+    private var requesting = false
+    private var generation = 0
+    private val handler = Handler(Looper.getMainLooper())
+    private val failures = mutableMapOf<String,Int>()
+    private val retryAt = mutableMapOf<String,Long>()
+    private val errors = mutableMapOf<String,Int>()
+    private val retry = Runnable { prepare() }
+
+    private fun failed(key: String, code: Int, domain: String) {
+        Log.w("WaterAds", "$key failed domain=$domain code=$code")
+        errors[key] = code
+        val count = minOf(5,(failures[key] ?: 0)+1)
+        failures[key] = count
+        val delay = 15000L shl (count-1)
+        retryAt[key] = SystemClock.elapsedRealtime()+delay
+        if(active && !host.isDestroyed) handler.postDelayed(retry,delay)
+    }
+    private fun ready(key:String) = SystemClock.elapsedRealtime() >= (retryAt[key] ?: 0L)
+    private fun success(key:String) {
+        failures.remove(key)
+        errors.remove(key)
+        retryAt.remove(key)
+    }
+    fun pause(){ active=false; handler.removeCallbacks(retry) }
+    fun resume(){
+        active=true
+        if(!started)return
+        prepare()
+        retryAt.values.filter { it>SystemClock.elapsedRealtime() }.distinct().forEach {
+            handler.postDelayed(retry,maxOf(1L,it-SystemClock.elapsedRealtime()))
+        }
+    }
+    fun dispose(){pause(); generation++; cache.clear(); banner?.reset()}
+    private fun requestConsent(){
+        if(requesting || !ready("consent")) return
+        requesting=true
+        fun finished(error:FormError?){
+            requesting=false
+            if(host.isDestroyed)return
+            if(error!=null || !consent.canRequestAds()) failed("consent",error?.errorCode ?: -1,"UMP")
+            else success("consent")
+            if(consent.canRequestAds())prepare()
+        }
+        consent.requestConsentInfoUpdate(host,ConsentRequestParameters.Builder().build(),{
+            if(!host.isDestroyed)UserMessagingPlatform.loadAndShowConsentFormIfRequired(host){finished(it)}
+        },{finished(it)})
+    }
     private var showing = false
     private var banner: Banner? = null
     private val cache = mutableMapOf<String, Any>()
@@ -23,7 +76,7 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
     private val attempts = mutableMapOf<String, Long>()
     private val units = mapOf("hint" to R.string.reward_hint, "coin" to R.string.reward_coin,
         "inter" to R.string.interstitial_level)
-    private fun allowed() = initialized && !host.isDestroyed && consent.canRequestAds()
+    private fun allowed() = active && initialized && !host.isDestroyed && consent.canRequestAds()
 
     init {
         engine.platformViewsController.registry.registerViewFactory("water/banner",
@@ -41,16 +94,34 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
                         .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
                         .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
                         .build())
-                    consent.requestConsentInfoUpdate(host, ConsentRequestParameters.Builder().build(), {
-                        UserMessagingPlatform.loadAndShowConsentFormIfRequired(host) { prepare() }
-                    }, { prepare() })
+                    started=true
+                    requestConsent()
                     result.success(true)
                 }
                 "privacy" -> UserMessagingPlatform.showPrivacyOptionsForm(host) { error ->
+                    generation++
                     cache.clear()
+                    pending.clear()
+                    attempts.clear()
+                    retryAt.clear()
+                    errors.clear()
+                    failures.clear()
                     banner?.reset()
                     prepare()
                     result.success(error == null)
+                }
+                "status" -> {
+                    val key=call.arguments as? String ?: ""
+                    if(key in units && allowed()) load(key)
+                    result.success(when {
+                        !active || showing -> "busy"
+                        !consent.canRequestAds() && !requesting -> "consent"
+                        !allowed() || key in pending -> "loading"
+                        key in cache -> "ready"
+                        errors[key]==2 -> "network"
+                        errors[key]==3 -> "empty"
+                        else -> "failed"
+                    })
                 }
                 in units.keys -> show(call.method, result)
                 else -> result.notImplemented()
@@ -59,10 +130,12 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
     }
 
     private fun prepare() {
-        if (!consent.canRequestAds() || host.isDestroyed) return
+        if (!started || !active || host.isDestroyed || host.isFinishing || initializing || requesting) return
+        if (!consent.canRequestAds()) { requestConsent(); return }
         if (!initialized) {
+            initializing=true
             MobileAds.initialize(host) {
-                host.runOnUiThread { initialized = true; prepare() }
+                host.runOnUiThread { initializing=false; initialized = true; prepare() }
             }
             return
         }
@@ -75,20 +148,29 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
         private var view: AdView? = null
         override fun getView(): View = frame
         fun load() {
-            if (!allowed() || view != null) return
+            if (!allowed() || view != null || !ready("banner")) return
             val ad = AdView(host)
             view = ad
             ad.setAdSize(AdSize.BANNER)
             ad.adUnitId = host.getString(R.string.banner_menu)
+            ad.adListener=object: AdListener(){
+                override fun onAdLoaded(){ if(view===ad)success("banner") }
+                override fun onAdFailedToLoad(error:LoadAdError){
+                    if(view!==ad)return
+                    failed("banner",error.code,error.domain)
+                    reset()
+                }
+            }
             frame.addView(ad)
             ad.loadAd(AdRequest.Builder().build())
         }
-        fun reset() { frame.removeAllViews(); view?.destroy(); view = null }
+        fun reset() { val old=view; view=null; frame.removeAllViews(); old?.destroy() }
         override fun dispose() { reset(); if (banner === this) banner = null }
     }
 
     private fun load(key: String) {
-        if (!allowed() || key in pending) return
+        if (!allowed() || key in pending || !ready(key)) return
+        val epoch=generation
         val now = SystemClock.elapsedRealtime()
         val age = now - (attempts[key] ?: -3600000L)
         if (age < 15000 || (key in cache && age < 3300000)) return
@@ -97,19 +179,21 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
         attempts[key] = now
         val id = host.getString(units.getValue(key))
         val request = AdRequest.Builder().build()
-        fun done(ad: Any?) {
+        fun done(ad: Any?,error:LoadAdError?=null) {
+            if(epoch!=generation || host.isDestroyed)return
             pending.remove(key)
-            if (ad != null && allowed()) cache[key] = ad
+            if(error!=null){failed(key,error.code,error.domain);return}
+            if(ad!=null && consent.canRequestAds()){success(key);cache[key]=ad}
         }
         if (key == "inter") {
             InterstitialAd.load(host,id,request,object: InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) = done(ad)
-                override fun onAdFailedToLoad(error: LoadAdError) = done(null)
+                override fun onAdFailedToLoad(error: LoadAdError) = done(null,error)
             })
         } else {
             RewardedAd.load(host,id,request,object: RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) = done(ad)
-                override fun onAdFailedToLoad(error: LoadAdError) = done(null)
+                override fun onAdFailedToLoad(error: LoadAdError) = done(null,error)
             })
         }
     }
@@ -129,7 +213,7 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
         }
         val callback = object: FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() = finish(key == "inter" || earned)
-            override fun onAdFailedToShowFullScreenContent(error: AdError) = finish(false)
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {failed(key,error.code,error.domain); finish(false)}
         }
         when (ad) {
             is InterstitialAd -> { ad.fullScreenContentCallback = callback; ad.show(host) }

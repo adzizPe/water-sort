@@ -2,7 +2,7 @@
 Water Sort
 
 Deskripsi singkat
-Pisahkan warna air dalam 30 level teka-teki dan raih tiga bintang di tiap level.
+Pisahkan warna air dalam 200 level dan taklukkan tantangan waktu!
 
 Deskripsi lengkap
 Dua warna, tiga tabung, dan satu ruang kosong. Bisakah kamu menyelesaikan level pertama dalam lima langkah?
@@ -11,7 +11,7 @@ Di Water Sort, ketuk tabung berisi air, lalu pilih tabung tujuan. Tuang air ke t
 
 Saat warna makin banyak, satu ruang kosong bisa mengubah seluruh strategi. Coba simpan ruang itu untuk memisahkan lapisan yang sulit dijangkau.
 
-• Pecahkan 30 level dengan susunan warna yang berbeda.
+• Pecahkan 200 level dengan susunan warna yang berbeda.
 • Kejar target langkah untuk meraih tiga bintang.
 • Gunakan Undo untuk membatalkan langkah atau Reset untuk mencoba dari awal.
 • Gunakan Hint saat buntu. Setelah tiga petunjuk terpakai, jatah kembali dalam 10 menit.

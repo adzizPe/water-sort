@@ -44,10 +44,8 @@ class Progress {
   int get coins =>
       (attendance == 14 ? dailyReward : 0) +
       _adjustment +
-      [
-        for (int i = 0; i < levels.length; i++)
-          if (best(i + 1) > 0) levels[i].reward
-      ].fold<int>(0, (a, b) => a + b);
+      [for (int i = 0; i < levels.length; i++) prize(i + 1, best(i + 1))]
+          .fold<int>(0, (a, b) => a + b);
 
   Future<bool> buyHint() async {
     if (coins < hintCost) return false;
@@ -75,6 +73,7 @@ class Progress {
     await Future.wait([
       prefs.setInt('wins$l', wins(l) + 1),
       prefs.setInt('level${l}Stars', max(best(l), g.stars)),
+      if (timeLimit(l) > 0) prefs.remove('seconds$l'),
       prefs.remove('moves$l')
     ]);
   }
