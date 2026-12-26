@@ -164,7 +164,18 @@ void main() {
     for (int i = 30; i < 200; i++) {
       await prefs.setInt('level${i}Stars', 3);
     }
-    await tap(find.text('Kiri'));
+    expect(find.text('Laguna'), findsNothing);
+    expect(find.text('Kanan'), findsNothing);
+    await t.drag(find.text('13'), const Offset(-180, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Level 31 - 60'), findsOneWidget);
+    await t.drag(find.text('43'), const Offset(180, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Level 1 - 30'), findsOneWidget);
+    await tap(find.byIcon(Icons.chevron_right_rounded));
+    expect(find.text('31'), findsOneWidget);
+    await tap(find.byIcon(Icons.chevron_left_rounded));
+    await tap(find.byIcon(Icons.chevron_left_rounded));
     await snap('galaksi');
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await prefs.setInt('seconds200', 60);

@@ -427,6 +427,39 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     ]);
   }
 
+  double dragDistance = 0;
+  int direction = 1;
+  void turnPage(int delta) {
+    setState(() {
+      direction = delta;
+      chapter = (chapter + delta) % ((levels.length + perPage - 1) ~/ perPage);
+    });
+  }
+
+  Widget pageArrow(int delta) => Semantics(
+      label: delta < 0 ? 'Halaman sebelumnya' : 'Halaman berikutnya',
+      button: true,
+      child: Press(
+          child: Shine(
+              radius: 25,
+              child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(25),
+                      onTap: () => turnPage(delta),
+                      child: SizedBox(
+                          width: 58,
+                          height: 48,
+                          child: Icon(
+                              delta < 0
+                                  ? Icons.chevron_left_rounded
+                                  : Icons.chevron_right_rounded,
+                              size: 40,
+                              color: Colors.white,
+                              shadows: const [
+                                Shadow(color: navy, offset: Offset(0, 2))
+                              ])))))));
+
   Widget levelsPage(double h) {
     final width = MediaQuery.sizeOf(context).width;
     final cols = width < 300 ? 4 : 5;
@@ -435,66 +468,69 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
     final rows = (perPage / cols).ceil();
     final logoHeight = (h * .21).clamp(98.0, 190.0);
     final tileHeight =
-        ((h - 114 - logoHeight - (rows - 1) * 7) / rows).clamp(48.0, 78.0);
+        ((h - 128 - logoHeight - (rows - 1) * 7) / rows).clamp(48.0, 78.0);
     final unlocked = progress.unlocked;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(
-          height: logoHeight,
-          child: Stack(alignment: Alignment.topCenter, children: [
-            menuLogo(),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              round('Kembali', back, () => go(Screen.menu)),
-              round('Pengaturan', gearRound,
-                  () => settings(context, progress, ads.provider))
-            ])
-          ])),
-      Row(children: [
-        Expanded(
-            child: GameButton(
-                'Kiri',
-                Icons.chevron_left,
-                () => setState(() => chapter = chapter == 0
-                    ? (levels.length - 1) ~/ perPage
-                    : chapter - 1))),
-        Expanded(
-            flex: 3,
-            child: Center(
-                child: Column(children: [
-              title('Level $first - $last', 18),
-              title(
-                  const [
-                    'Laguna',
-                    'Karang',
-                    'Kristal',
-                    'Aurora',
-                    'Nebula',
-                    'Supernova',
-                    'Galaksi'
-                  ][chapter],
-                  14)
-            ]))),
-        Expanded(
-            child: GameButton(
-                'Kanan',
-                Icons.chevron_right,
-                () => setState(
-                    () => chapter = last == levels.length ? 0 : chapter + 1)))
-      ]),
-      const SizedBox(height: 9),
-      GridView(
-          padding: EdgeInsets.symmetric(horizontal: width >= 340 ? 8 : 2),
-          shrinkWrap: true,
-          clipBehavior: Clip.none,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              mainAxisSpacing: 7,
-              crossAxisSpacing: 7,
-              mainAxisExtent: tileHeight),
-          children: [
-            for (int i = first; i <= last; i++) levelTile(i, unlocked)
-          ])
-    ]);
+    return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => dragDistance = 0,
+        onHorizontalDragUpdate: (event) => dragDistance += event.delta.dx,
+        onHorizontalDragEnd: (event) {
+          final speed = event.primaryVelocity ?? 0;
+          if (dragDistance.abs() < 40 && speed.abs() < 450) return;
+          turnPage((speed.abs() >= 450 ? speed : dragDistance) < 0 ? 1 : -1);
+        },
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+              height: logoHeight,
+              child: Stack(alignment: Alignment.topCenter, children: [
+                menuLogo(),
+                Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      round('Kembali', back, () => go(Screen.menu)),
+                      round('Pengaturan', gearRound,
+                          () => settings(context, progress, ads.provider))
+                    ])
+              ])),
+          Row(children: [
+            pageArrow(-1),
+            Expanded(
+                child: Center(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: title('Level $first - $last', 20)))),
+            pageArrow(1)
+          ]),
+          const SizedBox(height: 10),
+          ClipRect(
+              child: TweenAnimationBuilder<double>(
+                  key: ValueKey(chapter),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  tween: Tween(begin: direction * .28, end: 0),
+                  builder: (_, x, child) => FractionalTranslation(
+                      translation: Offset(x, 0), child: child),
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: GridView(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: width >= 340 ? 8 : 2),
+                          shrinkWrap: true,
+                          clipBehavior: Clip.none,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: cols,
+                                  mainAxisSpacing: 7,
+                                  crossAxisSpacing: 7,
+                                  mainAxisExtent: tileHeight),
+                          children: [
+                            for (int i = first; i <= last; i++)
+                              levelTile(i, unlocked)
+                          ]))))
+        ]));
   }
 
   Widget levelTile(int level, int unlocked) {
@@ -686,7 +722,8 @@ class _HomeState extends State<Home> with TickerProviderStateMixin {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : notice != null
-                      ? title(notice!, 16)
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown, child: title(notice!, 16))
                       : Tooltip(
                           message:
                               '${game.steps} langkah • Target ${game.target}',

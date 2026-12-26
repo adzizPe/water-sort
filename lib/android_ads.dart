@@ -33,7 +33,7 @@ class AndroidAds implements AdProvider {
         if (status != 'loading') {
           message = switch (status) {
             'network' => 'Periksa koneksi internet.',
-            'empty' => 'Belum ada iklan dari AdMob.',
+            'empty' => 'AdMob belum mengirim iklan. Coba lagi nanti.',
             'consent' => 'Izin iklan belum siap.',
             _ => 'Coba lagi nanti.'
           };

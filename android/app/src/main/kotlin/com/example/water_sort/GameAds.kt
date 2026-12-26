@@ -30,6 +30,10 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
     private val errors = mutableMapOf<String,Int>()
     private val retry = Runnable { prepare() }
 
+    private fun loadFailed(key: String, error: LoadAdError) {
+        Log.w("WaterAds", "$key load: ${error.message}")
+        failed(key, error.code, error.domain)
+    }
     private fun failed(key: String, code: Int, domain: String) {
         Log.w("WaterAds", "$key failed domain=$domain code=$code")
         errors[key] = code
@@ -119,7 +123,7 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
                         !allowed() || key in pending -> "loading"
                         key in cache -> "ready"
                         errors[key]==2 -> "network"
-                        errors[key]==3 -> "empty"
+                        errors[key]==AdRequest.ERROR_CODE_NO_FILL || errors[key]==AdRequest.ERROR_CODE_MEDIATION_NO_FILL -> "empty"
                         else -> "failed"
                     })
                 }
@@ -157,7 +161,7 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
                 override fun onAdLoaded(){ if(view===ad)success("banner") }
                 override fun onAdFailedToLoad(error:LoadAdError){
                     if(view!==ad)return
-                    failed("banner",error.code,error.domain)
+                    loadFailed("banner", error)
                     reset()
                 }
             }
@@ -182,7 +186,7 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
         fun done(ad: Any?,error:LoadAdError?=null) {
             if(epoch!=generation || host.isDestroyed)return
             pending.remove(key)
-            if(error!=null){failed(key,error.code,error.domain);return}
+            if(error!=null){loadFailed(key,error);return}
             if(ad!=null && consent.canRequestAds()){success(key);cache[key]=ad}
         }
         if (key == "inter") {
@@ -213,7 +217,12 @@ class GameAds(private val host: Activity, engine: FlutterEngine) {
         }
         val callback = object: FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() = finish(key == "inter" || earned)
-            override fun onAdFailedToShowFullScreenContent(error: AdError) {failed(key,error.code,error.domain); finish(false)}
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                // Show errors have a different code namespace from LoadAdError.
+                Log.w("WaterAds", "$key show failed code=${error.code}: ${error.message}")
+                failed(key,-1,error.domain)
+                finish(false)
+            }
         }
         when (ad) {
             is InterstitialAd -> { ad.fullScreenContentCallback = callback; ad.show(host) }

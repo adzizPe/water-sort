@@ -1,7 +1,7 @@
 name: water_sort
 description: "A new Flutter project."
 publish_to: 'none'
-version: 6.2.0+6201
+version: 6.2.0+6202
 
 environment:
   sdk: ^3.5.4
